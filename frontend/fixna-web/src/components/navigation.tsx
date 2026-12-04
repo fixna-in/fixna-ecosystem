@@ -13,10 +13,10 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link className="brand" href="/" aria-label="Fixna home" onClick={() => setMobileOpen(false)}>
+        <Link className="brand" href="/" aria-label="FIXNA TECH home" onClick={() => setMobileOpen(false)}>
           <FixnaBrandMark />
           <span className="brand-wordmark" aria-hidden="true">
-            <span>Fixna</span>
+            <span>FIXNA TECH</span>
           </span>
         </Link>
 

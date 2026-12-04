@@ -4,7 +4,7 @@ export type BrandMarkProps = {
   height?: number;
 };
 
-/** Canonical Fixna brand mark shared across all products. */
+/** Canonical FIXNA TECH brand mark shared across all products. */
 export function BrandMark({ className, width = 42, height = 44 }: BrandMarkProps) {
   return (
     <svg
@@ -16,15 +16,17 @@ export function BrandMark({ className, width = 42, height = 44 }: BrandMarkProps
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect width="42" height="44" rx="12" fill="#163e32" />
-      <path d="M15 11.5h11.5c1.66 0 3 1.34 3 3v2.4c0 1.66-1.34 3-3 3H20.3v8.8c0 1.66-1.34 3-3 3H12.5c-1.66 0-3-1.34-3-3v-2.4c0-1.66 1.34-3 3-3h4.8V14.5c0-1.66 1.34-3 3-3Z" fill="#fff" />
-      <circle cx="29.5" cy="31.5" r="4.25" fill="#c7ed94" />
+      <circle cx="21" cy="22" r="20" fill="none" stroke="#0066ff" strokeWidth="2" />
+      <path d="M14 16h8c1.1 0 2 0.9 2 2v2c0 1.1-0.9 2-2 2h-4v8c0 1.1-0.9 2-2 2h-4c-1.1 0-2-0.9-2-2v-2c0-1.1 0.9-2 2-2h4v-8c0-1.1 0.9-2 2-2Z" fill="#fff" />
+      <circle cx="22" cy="13" r="3" fill="#ffa500" />
+      <path d="M21 13v2" stroke="#ffa500" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
-export const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 44" fill="none" role="img" aria-label="Fixna">
-  <rect width="42" height="44" rx="12" fill="#163e32"/>
-  <path d="M15 11.5h11.5c1.66 0 3 1.34 3 3v2.4c0 1.66-1.34 3-3 3H20.3v8.8c0 1.66-1.34 3-3 3H12.5c-1.66 0-3-1.34-3-3v-2.4c0-1.66 1.34-3 3-3h4.8V14.5c0-1.66 1.34-3 3-3Z" fill="#fff"/>
-  <circle cx="29.5" cy="31.5" r="4.25" fill="#c7ed94"/>
+export const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 44" fill="none" role="img" aria-label="FIXNA TECH">
+  <circle cx="21" cy="22" r="20" fill="none" stroke="#0066ff" strokeWidth="2"/>
+  <path d="M14 16h8c1.1 0 2 0.9 2 2v2c0 1.1-0.9 2-2 2h-4v8c0 1.1-0.9 2-2 2h-4c-1.1 0-2-0.9-2-2v-2c0-1.1 0.9-2 2-2h4v-8c0-1.1 0.9-2 2-2Z" fill="#fff"/>
+  <circle cx="22" cy="13" r="3" fill="#ffa500"/>
+  <path d="M21 13v2" stroke="#ffa500" strokeWidth="2" strokeLinecap="round"/>
 </svg>`;

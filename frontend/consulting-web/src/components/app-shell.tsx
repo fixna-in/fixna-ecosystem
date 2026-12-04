@@ -34,9 +34,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <header className="public-header">
-          <Link className="brand" href="/" aria-label="Fixna Consulting home">
+          <Link className="brand" href="/" aria-label="FIXNA TECH home">
             <BrandMarkIcon width={38} height={40} />
-            <span className="brand-wordmark">fixna<span>Consulting</span></span>
+            <span className="brand-wordmark">FIXNA<span>TECH</span></span>
           </Link>
           <nav aria-label="Public navigation">
             <Link href="/portal">Client portal</Link>
@@ -47,8 +47,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
         <main id="main-content" tabIndex={-1} className="public-content">{children}</main>
         <footer className="public-footer">
-          <span>© {new Date().getFullYear()} Fixna Consulting</span>
-          <span>Built for ambitious advisory teams</span>
+          <span>© {new Date().getFullYear()} FIXNA TECH</span>
+          <span>Enterprise Architecture • Kafka • Spring Boot • GenAI</span>
         </footer>
       </>
     );
@@ -58,9 +58,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
-        <Link className="brand" href="/" aria-label="Fixna Consulting home">
+        <Link className="brand" href="/" aria-label="FIXNA TECH home">
           <BrandMarkIcon width={38} height={40} />
-          <span className="brand-wordmark">fixna<span>Consulting</span></span>
+          <span className="brand-wordmark">FIXNA<span>TECH</span></span>
         </Link>
         <p className="workspace-label">Consultant workspace</p>
         <nav aria-label="Primary navigation">

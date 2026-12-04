@@ -2,6 +2,53 @@
 
 Each product has its **own PostgreSQL database** and **own Flyway migration history**. Never merge migrations across services.
 
+## Database Users and Access Matrix
+
+This document maps every PostgreSQL database role to its owned database and the cross-product access granted to the `fixna_user` superuser.
+
+### Database Ownership (Per-Product)
+
+| Database | Owner | Notes |
+|----------|-------|-------|
+| `ai_platform_db` | `fixna_user` | AI Platform service database |
+| `consulting_db` | `consulting_user` | Consulting API service database |
+| `hospitality_db` | `hospitality_user` | Hospitality API service database |
+| `invoice_assistant_db` | `invoice_assistant_user` | Invoice Assistant API service database |
+| `localboost_db` | `localboost_user` | LocalBoost API service database |
+| `n8n_db` | `n8n_user` | n8n workflow automation database |
+| `website_audit_db` | `website_audit_user` | Website Audit API service database |
+
+Each product's dedicated user (`<app>_user`) **owns** its respective database (`<app>_db`) and has full read/write access. Never use the `postgres` superuser in application connection strings.
+
+### Cross-Product Access Granted to `fixna_user`
+
+The `fixna_user` (the shared administrative role) has been granted read/write access to all product databases for operational and diagnostic purposes:
+
+| Database | Access Level |
+|----------|-------------|
+| `localboost_db` | read/write |
+| `consulting_db` | read/write |
+| `website_audit_db` | read/write |
+| `invoice_assistant_db` | read/write |
+| `hospitality_db` | read/write |
+| `n8n_db` | read/write |
+
+### Connection String Guidelines
+
+- **Always connect as the product's dedicated user**, e.g.:
+  - `postgresql://consulting_user:${POSTGRES_PASSWORD}@fixnainfra-postgresadmin-qfasaa:5432/consulting_db`
+  - `postgresql://hospitality_user:${POSTGRES_PASSWORD}@fixnainfra-postgresadmin-qfasaa:5432/hospitality_db`
+  - `postgresql://website_audit_user:${POSTGRES_PASSWORD}@fixnainfra-postgresadmin-qfasaa:5432/website_audit_db`
+- **Never** use `postgresql://postgres:...` in application datasource URLs.
+- The `fixna_user` is reserved for administrative tools, Flyway baseline operations, and cross-product debugging. Application code must use the per-product user.
+
+### Multi-Tenant Isolation Rules
+
+- Each product's data is isolated within its own `<app>_db` database.
+- The dedicated `<app>_user` owns the database and controls all schema objects.
+- Cross-database queries are prohibited unless explicitly authorized via `fixna_user` for support purposes.
+- Database role names must match the `<app>_user` convention; any deviation must be documented and approved.
+
 ## Quick reference
 
 | Product | Flyway migrations | Local seed | Reference / demo SQL |

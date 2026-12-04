@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none" role="img" aria-label="Fixna">
-  <rect width="180" height="180" rx="52" fill="#163e32"/>
-  <path d="M63 39.5h49c7.18 0 13 5.82 13 13v10.3c0 7.18-5.82 13-13 13H86.7v38.1c0 7.18-5.82 13-13 13H63c-7.18 0-13-5.82-13-13v-10.3c0-7.18 5.82-13 13-13h20.8V52.5c0-7.18 5.82-13 13-13Z" fill="#fff"/>
-  <circle cx="127.5" cy="135.5" r="18.25" fill="#c7ed94"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none" role="img" aria-label="FIXNA TECH">
+  <circle cx="90" cy="90" r="85" fill="none" stroke="#0066ff" strokeWidth="8"/>
+  <path d="M56 54h58c4.7 0 8.5 3.8 8.5 8.5v8.5c0 4.7-3.8 8.5-8.5 8.5h-34v34c0 4.7-3.8 8.5-8.5 8.5h-34c-4.7 0-8.5-3.8-8.5-8.5v-8.5c0-4.7 3.8-8.5 8.5-8.5h34v-34c0-4.7 3.8-8.5 8.5-8.5Z" fill="#fff"/>
+  <circle cx="93" cy="44" r="13" fill="#ffa500"/>
+  <path d="M88 44v8" stroke="#ffa500" strokeWidth="8" strokeLinecap="round"/>
 </svg>

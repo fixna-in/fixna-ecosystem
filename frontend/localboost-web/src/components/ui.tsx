@@ -4,9 +4,9 @@ import { BrandMarkIcon } from "@/brand/brand-mark-icon";
 
 export function Brand() {
   return (
-    <Link className="brand" href="/" aria-label="Fixna LocalBoost home">
+    <Link className="brand" href="/" aria-label="FIXNA TECH home">
       <BrandMarkIcon width={38} height={40} />
-      <span className="brand-wordmark">fixna<span>LocalBoost</span></span>
+      <span className="brand-wordmark">FIXNA<span>TECH</span></span>
     </Link>
   );
 }

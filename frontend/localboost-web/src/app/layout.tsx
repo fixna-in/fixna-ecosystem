@@ -16,14 +16,14 @@ const ibmPlexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "
 const instrumentSerif = Instrument_Serif({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"], variable: "--font-instrument-serif", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Fixna LocalBoost",
+  title: "FIXNA TECH LocalBoost",
   description:
-    "AI-assisted local advertising orchestration for SMBs — plan, launch and measure hyperlocal campaigns.",
-  applicationName: "Fixna LocalBoost",
+    "Enterprise architecture, Kafka, Spring Boot, GenAI and local advertising orchestration.",
+  applicationName: "FIXNA TECH LocalBoost",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#163e32",
+  themeColor: "#0066ff",
 };
 
 export default function RootLayout({

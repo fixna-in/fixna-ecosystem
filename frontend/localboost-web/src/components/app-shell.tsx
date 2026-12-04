@@ -55,6 +55,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ThemeToggle className="theme-toggle" label="Toggle color theme" />
       {error ? <p role="alert">{error}</p> : null}
     </aside>
-    <div className="workspace-body"><header className="workspace-topbar"><div><span className="muted">Workspace</span><span className="breadcrumb-divider">/</span><strong>{current?.label ?? "Overview"}</strong></div><Link className="button button-small" href="/campaigns/new">+ Create campaign</Link></header><main id="main-content" tabIndex={-1} className="page-content">{children}</main><footer className="workspace-footer">Fixna LocalBoost <span>Plan thoughtfully. Grow locally.</span></footer></div>
+    <div className="workspace-body"><header className="workspace-topbar"><div><span className="muted">Workspace</span><span className="breadcrumb-divider">/</span><strong>{current?.label ?? "Overview"}</strong></div><Link className="button button-small" href="/campaigns/new">+ Create campaign</Link></header><main id="main-content" tabIndex={-1} className="page-content">{children}</main><footer className="workspace-footer">FIXNA TECH <span>Enterprise Architecture • Kafka • Spring Boot • GenAI</span></footer></div>
   </div>;
 }

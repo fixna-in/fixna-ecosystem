@@ -41,19 +41,34 @@ public class PlatformHealthService {
     }
 
     public PlatformHealthResponse snapshot() {
-        HealthComponent root = healthEndpoint.health();
-        return new PlatformHealthResponse(
-                root.getStatus().getCode(),
-                resolveVersion(),
-                resolveDeployedAt(),
-                appEnv,
-                serviceName,
-                OffsetDateTime.now(),
-                extractComponents(root));
+        try {
+            HealthComponent root = healthEndpoint.health();
+            return new PlatformHealthResponse(
+                    root.getStatus().getCode(),
+                    resolveVersion(),
+                    resolveDeployedAt(),
+                    appEnv,
+                    serviceName,
+                    OffsetDateTime.now(),
+                    extractComponents(root));
+        } catch (Exception e) {
+            return new PlatformHealthResponse(
+                    "DOWN",
+                    resolveVersion(),
+                    resolveDeployedAt(),
+                    appEnv,
+                    serviceName,
+                    OffsetDateTime.now(),
+                    Map.of("error", new ComponentHealthView("DOWN", Map.of("message", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()))));
+        }
     }
 
     public boolean isHealthy() {
-        return Status.UP.equals(healthEndpoint.health().getStatus());
+        try {
+            return Status.UP.equals(healthEndpoint.health().getStatus());
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private Map<String, ComponentHealthView> extractComponents(HealthComponent root) {

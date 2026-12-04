@@ -14,11 +14,11 @@ const instrumentSerif = Instrument_Serif({ subsets: ["latin"], weight: ["400"], 
 
 export const metadata: Metadata = {
   title: {
-    default: "Fixna Consulting",
-    template: "%s | Fixna Consulting",
+    default: "FIXNA TECH Consulting",
+    template: "%s | FIXNA TECH Consulting",
   },
-  description: "Client relationship management for consulting firms.",
-  applicationName: "Fixna Consulting",
+  description: "Enterprise architecture and technology consulting.",
+  applicationName: "FIXNA TECH Consulting",
   icons: {
     icon: "/icon.svg",
     apple: "/apple-icon.svg",
