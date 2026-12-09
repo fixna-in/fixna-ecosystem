@@ -36,3 +36,6 @@ root `pom.xml` change. Dokploy deployment is triggered via the
 
 Health: `GET /api/v1/health/ready`. Module APIs are prefixed, e.g.
 `/api/v1/consulting/...`, `/api/v1/localboost/auth/...`.
+
+
+<!-- build trigger: 2026-12-10 00:58:05 -->
