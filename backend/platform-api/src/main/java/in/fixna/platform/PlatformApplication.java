@@ -16,8 +16,14 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
  * <p>Scheduling is enabled exactly once here; product job workers register
  * their own {@code @Scheduled} methods during module migration.
  */
-@SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
-@EnableJpaRepositories(basePackages = "in.fixna.platform")
+@SpringBootApplication(
+    exclude = UserDetailsServiceAutoConfiguration.class,
+    nameGenerator = org.springframework.context.annotation.FullyQualifiedAnnotationBeanNameGenerator.class
+)
+@EnableJpaRepositories(
+    basePackages = "in.fixna.platform",
+    nameGenerator = org.springframework.context.annotation.FullyQualifiedAnnotationBeanNameGenerator.class
+)
 @EntityScan(basePackages = "in.fixna.platform")
 @EnableTransactionManagement
 @EnableScheduling
