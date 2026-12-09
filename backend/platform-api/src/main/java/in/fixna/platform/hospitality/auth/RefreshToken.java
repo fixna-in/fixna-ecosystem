@@ -12,7 +12,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-@Entity
+@Entity(name = "HospitalityRefreshToken")
 @Table(name = "refresh_tokens", schema = "hospitality", indexes = {
         @Index(name = "idx_refresh_user", columnList = "user_id"),
         @Index(name = "idx_refresh_tenant", columnList = "tenant_id"),

@@ -21,7 +21,7 @@ import lombok.Setter;
  * token is shown to the client once. Rotation on every refresh plus revocation
  * on logout prevents replay.
  */
-@Entity
+@Entity(name = "LocalboostRefreshToken")
 @Table(name = "refresh_tokens", schema = "localboost")
 @Getter
 @Setter

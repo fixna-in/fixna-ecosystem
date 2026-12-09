@@ -16,7 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
+@Entity(name = "ConsultingRefreshToken")
 @Table(name = "refresh_tokens", schema = "consulting")
 @Getter
 @Setter
