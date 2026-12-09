@@ -9,7 +9,7 @@ import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Component;
 
 /** Exposes release metadata on {@code /actuator/health} under the {@code platform} component. */
-@Component("platform")
+@Component
 public class PlatformHealthIndicator implements HealthIndicator {
 
     private final Optional<BuildProperties> buildProperties;

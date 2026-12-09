@@ -8,7 +8,7 @@ import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Component;
 
-@Component("platform")
+@Component
 public class PlatformHealthIndicator implements HealthIndicator {
 
     private final Optional<BuildProperties> buildProperties;
