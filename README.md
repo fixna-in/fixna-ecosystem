@@ -2,6 +2,7 @@
 
 Independent products sharing docs, CI, and Java platform code. Each product deploys as its own **API + web + database** — no shared runtime or merged migrations.
 
+
 ## Architecture
 
 ```text
