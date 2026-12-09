@@ -27,13 +27,13 @@ export default function HomePage() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-copy">
           <p className="eyebrow">Technology · Product Engineering · AI</p>
-          <h1 id="hero-title">Build software that solves real business problems.</h1>
-          <p>We design and build practical digital products, modernize legacy systems, and apply AI where it creates meaningful business value.</p>
+          <h1 id="hero-title">Building Technology That Moves Businesses Forward</h1>
+          <p>From innovative SaaS products to enterprise technology solutions, Fixna builds digital experiences that solve real-world business challenges for businesses and creators.</p>
           <div className="hero-actions">
-            <Link className="button button-primary" href="/what-we-do">Explore What We Do</Link>
-            <Link className="button button-secondary" href="/products">View Our Products</Link>
+            <Link className="button button-primary" href="/products">Explore Our Products</Link>
+            <Link className="button button-secondary" href="/contact">Get in Touch</Link>
           </div>
-          <p className="hero-trust">Java · Spring Boot · Confluent Kafka · AWS · Azure · AI/GenAI</p>
+          <p className="hero-trust">Java · Spring Boot · Next.js · Cloud Architecture · AI/GenAI</p>
         </div>
       </section>
 

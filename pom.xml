@@ -25,6 +25,7 @@
         <module>backend/hospitality-api</module>
         <module>backend/website-audit-api</module>
         <module>backend/invoice-assistant-api</module>
+        <module>backend/platform-api</module>
     </modules>
 
     <properties>

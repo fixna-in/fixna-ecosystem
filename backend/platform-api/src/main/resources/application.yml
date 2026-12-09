@@ -1,0 +1,93 @@
+# Consolidated platform-api — base configuration.
+# Datasource/Flyway/JWT/CORS values come from environment variables only.
+# Profile files: application-local.yml (dev), application-prod.yml (prod).
+server:
+  port: ${SERVER_PORT:${PORT:8080}}
+  shutdown: graceful
+
+spring:
+  application:
+    name: fixna-platform-api
+  profiles:
+    default: local
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/platform_db}
+    username: ${DATABASE_USERNAME:${POSTGRES_USER:platform_user}}
+    password: ${DATABASE_PASSWORD:${POSTGRES_PASSWORD:}}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:20}
+      minimum-idle: ${DB_POOL_MIN:2}
+      connection-timeout: ${DB_CONN_TIMEOUT_MS:5000}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  flyway:
+    enabled: true
+    # Per-schema histories are driven by FlywaySchemaStrategy (one Flyway
+    # instance per schema: platform, localboost, consulting, hospitality,
+    # websiteaudit, invoiceassistant) — locations/default-schema/schemas
+    # below only document the Boot-level placeholders; the strategy bean
+    # owns the actual per-schema configuration.
+    locations: classpath:db/migration/platform
+    default-schema: platform
+    schemas: platform,localboost,consulting,hospitality,websiteaudit,invoiceassistant
+    create-schemas: false
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+  health:
+    # Redis is optional infrastructure: excluding its contributor keeps
+    # /api/v1/health at 200 on deployments without Redis (hospitality Render
+    # deploy fix, carried into the consolidated config). REDIS_URL still
+    # configures the connection where Redis is provisioned.
+    redis:
+      enabled: false
+  info:
+    build:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    in.fixna.platform: INFO
+
+fixna:
+  app-env: ${FIXNA_APP_ENV:local}
+  deployed-at: ${FIXNA_DEPLOYED_AT:}
+  security:
+    jwt:
+      secret: ${FIXNA_JWT_SECRET:}
+      access-ttl: ${FIXNA_JWT_ACCESS_TTL:PT15M}
+      refresh-ttl: ${FIXNA_JWT_REFRESH_TTL:P7D}
+    cors:
+      allowed-origins: ${FIXNA_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+    hsts-enabled: ${FIXNA_HSTS_ENABLED:false}
+    rate-limit:
+      per-ip-per-minute: ${FIXNA_RATE_LIMIT_PER_IP_PER_MINUTE:100}

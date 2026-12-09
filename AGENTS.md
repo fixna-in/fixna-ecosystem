@@ -11,11 +11,16 @@ This monorepo hosts **multiple independent products**. Each product deploys sepa
 | **Website Audit** | `backend/website-audit-api` | `frontend/website-audit-web` | `.cursor/products/website-audit/` | `docs/specs/website-audit-*.md` |
 | **Invoice Assistant** | `backend/invoice-assistant-api` | `frontend/invoice-assistant-web` | `.cursor/products/invoice-assistant/` | `docs/specs/invoice-assistant-*.md` |
 | **Hospitality** | `backend/hospitality-api` | `frontend/hospitality-web` | `.cursor/products/hospitality/` | `docs/specs/` |
+| **Fixna Corporate Site** | — | `frontend/fixna-web` | — | `docs/implementation-status.md` |
+
+Shared libraries:
+- Java: `backend/libs/fixna-platform-common` (install to `~/.m2` via `npm run bootstrap:maven` before building any API)
+- Web packages: `packages/fixna-brand` (`@fixna/brand`), `packages/fixna-design-system` (`@fixna/design-system`)
 
 ## Before every change
 
 1. Read this file.
-2. Read the product-specific rules under `.cursor/products/{product}/rules/`.
+2. Read the product-specific rules under `.cursor/products/{product}/rules/` when present (currently `localboost` and `consulting` only; for other products check `docs/specs/` and `docs/products/`, and load `.agents/skills/fixna-ecosystem-map/SKILL.md` for the full service/quirk map).
 3. Read relevant requirements and architecture docs for that product only.
 4. Inspect existing code before creating or replacing files.
 5. Check database migrations and API contracts for **that product**.
@@ -50,9 +55,10 @@ Index: [`docs/database/README.md`](docs/database/README.md)
 ## Local development
 
 ```bash
-docker compose up -d                    # Postgres (all products) + Redis + Mailhog
-npm run test:all-apis                   # All API tests
-npm run build:all                       # All web production builds
+docker compose up -d                    # Redis (6379) + Mailhog (1025/8025); APIs connect to PostgreSQL directly
+npm run bootstrap:maven                 # Required once (or after platform-common changes) before per-API Maven runs
+npm run test:all-apis                   # Runs localboost-api + consulting-api only (see .github/workflows/ci.yml for all 5 APIs)
+npm run build:all                       # Runs localboost-web + consulting-web only (see .github/workflows/ci.yml for all 6 webs)
 ```
 
 Per product — see [`docs/scaffolding.md`](docs/scaffolding.md) and service READMEs.
