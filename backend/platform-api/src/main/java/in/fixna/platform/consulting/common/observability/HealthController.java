@@ -10,7 +10,7 @@ import in.fixna.platform.consulting.common.observability.dto.PlatformHealthRespo
 
 import io.swagger.v3.oas.annotations.Operation;
 
-@RestController
+@RestController("consultingHealthController")
 @RequestMapping("/api/v1/consulting/health")
 public class HealthController {
 

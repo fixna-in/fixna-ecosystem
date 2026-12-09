@@ -14,7 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 
 // Consolidated: canonical GET /api/v1/health + /ready served by shared
 // common.observability.HealthController; module detail under /consulting.
-@RestController
+@RestController("consultingReadinessController")
 @RequestMapping("/api/v1/consulting/health")
 public class ReadinessController {
 
