@@ -50,6 +50,9 @@ jobs:
           - name: invoice-assistant
             dir: invoice-assistant-api
             health: /api/v1/health/ready
+          - name: platform
+            dir: platform-api
+            health: /api/v1/health/ready
 
     steps:
       - uses: actions/checkout@v4
@@ -145,6 +148,7 @@ jobs:
           DOKPLOY_HOOK_HOSPITALITY: ${{ secrets.DOKPLOY_HOOK_HOSPITALITY_API_DEV }}
           DOKPLOY_HOOK_WEBSITE_AUDIT: ${{ secrets.DOKPLOY_HOOK_WEBSITE_AUDIT_API_DEV }}
           DOKPLOY_HOOK_INVOICE_ASSISTANT: ${{ secrets.DOKPLOY_HOOK_INVOICE_ASSISTANT_API_DEV }}
+          DOKPLOY_HOOK_PLATFORM: ${{ secrets.DOKPLOY_HOOK_PLATFORM_API_DEV }}
           PRODUCT_NAME: ${{ matrix.product.name }}
         run: |
           HOOK=""
@@ -154,6 +158,7 @@ jobs:
             hospitality) HOOK="$DOKPLOY_HOOK_HOSPITALITY" ;;
             website-audit) HOOK="$DOKPLOY_HOOK_WEBSITE_AUDIT" ;;
             invoice-assistant) HOOK="$DOKPLOY_HOOK_INVOICE_ASSISTANT" ;;
+            platform) HOOK="$DOKPLOY_HOOK_PLATFORM" ;;
           esac
           if [ -n "$HOOK" ]; then
             echo "Triggering Dokploy deploy for $PRODUCT_NAME..."
