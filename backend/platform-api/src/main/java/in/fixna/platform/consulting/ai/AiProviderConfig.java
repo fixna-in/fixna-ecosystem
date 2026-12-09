@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class AiProviderConfig {
 
-    @Bean
+    @Bean("consultingAiProvider")
     public AiProvider aiProvider(MockAiProvider mockAiProvider) {
         return mockAiProvider;
     }

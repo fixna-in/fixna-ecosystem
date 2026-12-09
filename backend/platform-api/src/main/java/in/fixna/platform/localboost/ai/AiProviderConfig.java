@@ -21,7 +21,7 @@ public class AiProviderConfig {
         this.settings = settings;
     }
 
-    @Bean
+    @Bean("localboostAiProvider")
     public AIProvider aiProvider() {
         if (!"mock".equalsIgnoreCase(settings.provider())) {
             throw new IllegalStateException(
