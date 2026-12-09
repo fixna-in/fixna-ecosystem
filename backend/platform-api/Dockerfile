@@ -20,6 +20,9 @@ USER appuser
 COPY --from=build /workspace/backend/platform-api/target/fixna-platform-api.jar app.jar
 ENV SPRING_PROFILES_ACTIVE=prod
 ENV FIXNA_APP_ENV=prod
+# Must match EXPOSE + Dokploy domain port (Dokploy/Traefik targets port 80,
+# same convention as the legacy APIs).
+ENV SERVER_PORT=80
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD curl -f http://localhost:80/api/v1/health/ready || exit 1

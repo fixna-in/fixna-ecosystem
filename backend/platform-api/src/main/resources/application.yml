@@ -2,7 +2,7 @@
 # Datasource/Flyway/JWT/CORS values come from environment variables only.
 # Profile files: application-local.yml (dev), application-prod.yml (prod).
 server:
-  port: ${SERVER_PORT:${PORT:8080}}
+  port: ${SERVER_PORT:${PORT:80}}
   shutdown: graceful
 
 spring:
