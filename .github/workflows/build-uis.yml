@@ -93,6 +93,11 @@ jobs:
           context: .
           file: frontend/fixna-web/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
+          # See build-apis.yml: pin linux/amd64 (no v3/v4 variant) and drop
+          # the provenance attestation so Dokploy's `docker pull` matches the
+          # manifest list instead of failing on linux/amd64/v4.
+          platforms: linux/amd64
+          provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |

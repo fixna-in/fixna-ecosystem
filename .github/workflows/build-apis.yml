@@ -67,7 +67,7 @@ jobs:
           git fetch origin ${{ github.base_ref || 'main' }} --depth=1 || true
           CHANGED_FILES=$(git diff --name-only ${{ github.event.before || 'HEAD^' }} ${{ github.sha }} || true)
           echo "Changed files: $CHANGED_FILES"
-          if [ -z "$CHANGED_FILES" ] || echo "$CHANGED_FILES" | grep -E "backend/${{ matrix.product.dir }}|backend/libs/fixna-platform-common|pom.xml"; then
+          if [ -z "$CHANGED_FILES" ] || echo "$CHANGED_FILES" | grep -E "backend/${{ matrix.product.dir }}|backend/libs/fixna-platform-common|pom.xml|\.github/workflows/build-apis\.yml"; then
             echo "changed=true" >> $GITHUB_OUTPUT
           else
             echo "changed=false" >> $GITHUB_OUTPUT
@@ -134,6 +134,14 @@ jobs:
           context: .
           file: backend/${{ matrix.product.dir }}/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
+          # Explicit linux/amd64 (no micro-arch variant like v3/v4): without
+          # this, Buildx stamps the runner's variant into the image manifest
+          # and Dokploy hosts requesting linux/amd64/v4 fail with
+          # "no matching manifest for linux/amd64/v4". provenance:false
+          # avoids the extra attestation entry in the manifest list
+          # (GHCR "OS / Arch 2"), which older Docker/containerd pulls mishandle.
+          platforms: linux/amd64
+          provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |

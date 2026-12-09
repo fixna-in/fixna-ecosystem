@@ -29,10 +29,19 @@ Provision the database/roles once with
 
 `.github/workflows/build-apis.yml` builds and pushes
 `ghcr.io/fixna-in/platform-api` (tags: `dev`/`prod` by branch,
-`build-<run_number>`, short SHA) whenever files under
+`build-<run_number>`, `sha-<short-sha-7>` — e.g. `sha-b72a515`; there is
+**no** bare-short-SHA tag like `b72a515`) whenever files under
 `backend/platform-api/**`, `backend/libs/fixna-platform-common/**` or the
 root `pom.xml` change. Dokploy deployment is triggered via the
 `DOKPLOY_HOOK_PLATFORM_API_DEV` secret when set.
+
+In Dokploy, set the image to the rolling tag
+`ghcr.io/fixna-in/platform-api:dev` (or `:prod` on `main`) so redeploys
+always pull the latest published build. The workflow pins
+`platforms: linux/amd64` with `provenance: false`; do not remove those —
+without them Buildx stamps the runner's `v3` micro-arch variant (plus a
+provenance attestation) into the manifest list and hosts requesting
+`linux/amd64/v4` fail with `no matching manifest for linux/amd64/v4`.
 
 Health: `GET /api/v1/health/ready`. Module APIs are prefixed, e.g.
 `/api/v1/consulting/...`, `/api/v1/localboost/auth/...`.
