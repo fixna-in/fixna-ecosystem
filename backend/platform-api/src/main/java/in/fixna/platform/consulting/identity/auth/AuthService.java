@@ -3,6 +3,7 @@ package in.fixna.platform.consulting.identity.auth;
 import in.fixna.platform.identity.auth.JwtProperties;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -231,6 +232,74 @@ public class AuthService {
         LOG.info("Logout completed tenantId={} userId={}", tenantId, userId);
         audit.publish(new AuditEvent(
                 "auth.logout", tenantId, userId, "user", userId.toString(), Map.of(), null));
+    }
+
+    /**
+     * Session-exchange bridge (Phase C, approved option (i)+(iii)): the caller
+     * has already been centrally authenticated (FIXNA_SESSION) and entitlement-
+     * checked by {@code CentralSessionExchangeService}. Lazily link the module
+     * user row by email, resolve (or provision) the consulting workspace
+     * membership, then mint the normal staff credential pair. This never
+     * issues portal ({@code clientId}) tokens; module password login and the
+     * portal flow are untouched.
+     */
+    @Transactional
+    public AuthResponse exchangeFromCentral(String email, String displayName,
+                                            String tenantName, String centralHighestRole) {
+        String normalizedEmail = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+        User user = users.findByEmail(normalizedEmail).orElseGet(() -> {
+            User linked = new User();
+            linked.setEmail(normalizedEmail);
+            linked.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+            if (displayName != null && !displayName.isBlank()) {
+                String[] parts = displayName.trim().split("\\s+", 2);
+                linked.setFirstName(parts[0]);
+                linked.setLastName(parts.length > 1 ? parts[1] : null);
+            }
+            return users.save(linked);
+        });
+
+        List<TenantMembership> owned = memberships.findByUserId(user.getId());
+        TenantMembership selected;
+        if (!owned.isEmpty()) {
+            // Mirror login(): admin-first, then oldest membership.
+            owned.sort((a, b) -> {
+                boolean aAdmin = a.getRole() == Role.CONSULTANT_ADMIN;
+                boolean bAdmin = b.getRole() == Role.CONSULTANT_ADMIN;
+                if (aAdmin && !bAdmin) return -1;
+                if (bAdmin && !aAdmin) return 1;
+                return a.getCreatedAt().compareTo(b.getCreatedAt());
+            });
+            selected = owned.get(0);
+        } else {
+            Tenant tenant = new Tenant();
+            tenant.setName(tenantName == null || tenantName.isBlank() ? "Consulting Workspace" : tenantName.trim());
+            tenant.setTenantType(TenantType.CONSULTING_WORKSPACE);
+            tenants.save(tenant);
+            selected = new TenantMembership();
+            selected.setTenantId(tenant.getId());
+            selected.setUserId(user.getId());
+            selected.setRole(mapCentralRole(centralHighestRole));
+            memberships.save(selected);
+        }
+
+        LoggingContext.putOperation(LoggingConstants.AUTH_LOGIN);
+        LoggingContext.putTenantAndUser(selected.getTenantId(), user.getId());
+        LOG.info("Central session exchanged tenantId={} userId={}", selected.getTenantId(), user.getId());
+        audit.publish(new AuditEvent(
+                "auth.session_exchange", selected.getTenantId(), user.getId(), "user", user.getId().toString(),
+                Map.of(), null));
+        return issueTokens(user.getId(), selected.getTenantId(), selected.getRole());
+    }
+
+    /** Central role vocabulary → Consulting staff role (least privilege; never portal CLIENT_* roles). */
+    static Role mapCentralRole(String centralHighestRole) {
+        String role = centralHighestRole == null ? "" : centralHighestRole.trim().toUpperCase(Locale.ROOT);
+        return switch (role) {
+            case "OWNER", "ADMIN" -> Role.CONSULTANT_ADMIN;
+            case "VIEWER" -> Role.INTERNAL_TEAM;
+            default -> Role.CONSULTANT;
+        };
     }
 
     private AuthResponse issueTokens(UUID userId, UUID tenantId, Role role) {

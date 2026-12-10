@@ -2,8 +2,11 @@ package in.fixna.platform.consulting.identity.auth;
 
 import jakarta.validation.Valid;
 
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import in.fixna.platform.common.web.FixnaException;
+import in.fixna.platform.identity.controller.CurrentUserResolver;
+import in.fixna.platform.identity.service.CentralSessionExchangeService;
 import in.fixna.platform.consulting.identity.auth.dto.AuthResponse;
 import in.fixna.platform.consulting.identity.auth.dto.LoginRequest;
 import in.fixna.platform.consulting.identity.auth.dto.RefreshRequest;
@@ -29,9 +34,34 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AuthController {
 
     private final AuthService authService;
+    private final CentralSessionExchangeService sessionExchange;
+    private final CurrentUserResolver currentUser;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService,
+                          CentralSessionExchangeService sessionExchange,
+                          CurrentUserResolver currentUser) {
         this.authService = authService;
+        this.sessionExchange = sessionExchange;
+        this.currentUser = currentUser;
+    }
+
+    /** Optional tenant hint for session-exchange (re-validated server-side). */
+    public record SessionExchangeRequest(UUID tenantId) {}
+
+    @Operation(summary = "Exchange central FIXNA_SESSION for a Consulting staff credential (SSO bridge)",
+            description = "Requires a valid central session (or central Bearer). Resolves the "
+                    + "caller's Consulting entitlement server-side, lazily links the module "
+                    + "user, and returns the standard staff Bearer pair (never a portal token). "
+                    + "Returns 403 PRODUCT_ACCESS_REQUIRED when the caller has no entitlement.")
+    @PostMapping("/session-exchange")
+    public ResponseEntity<AuthResponse> sessionExchange(
+            Authentication authentication,
+            @RequestBody(required = false) SessionExchangeRequest request) {
+        UUID centralUserId = currentUser.requireUserId(authentication);
+        var ctx = sessionExchange.resolve(centralUserId, "CONSULTING",
+                request == null ? null : request.tenantId());
+        return ResponseEntity.ok(authService.exchangeFromCentral(
+                ctx.email(), ctx.displayName(), ctx.centralTenantName(), ctx.highestRole()));
     }
 
     @Operation(summary = "Register user + consulting workspace")
