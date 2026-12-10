@@ -49,7 +49,7 @@ class PublicEndpointComplianceTest {
             return direct;
         }
         return module.resolve("backend")
-                .resolve("consulting-api")
+                .resolve("platform-api")
                 .resolve("src")
                 .resolve("main")
                 .resolve("java")

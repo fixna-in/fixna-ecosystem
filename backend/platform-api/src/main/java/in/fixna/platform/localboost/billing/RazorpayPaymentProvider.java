@@ -21,6 +21,11 @@ import in.fixna.platform.common.web.FixnaException;
 /**
  * Razorpay payment provider for subscription billing.
  * All amounts in minor units (paise) as required by Razorpay.
+ *
+ * <p>Configuration: canonical keys are {@code fixna.razorpay.*} in
+ * {@code application.yml} (bound from {@code FIXNA_RAZORPAY_*} env vars);
+ * the YAML mirrors them to the {@code razorpay.*} aliases injected below.
+ * Guarded by {@code RazorpayConfigAlignmentTest}.</p>
  */
 @Component
 public class RazorpayPaymentProvider implements PaymentProvider {

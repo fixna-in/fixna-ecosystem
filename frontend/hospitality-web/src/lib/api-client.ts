@@ -68,7 +68,7 @@ apiClient.interceptors.response.use(
       }
 
       try {
-        const res = await axios.post(`${API_BASE}/v1/auth/refresh`, { refreshToken });
+        const res = await axios.post(`${API_BASE}/auth/refresh`, { refreshToken });
         const { accessToken, refreshToken: newRefreshToken } = res.data;
         localStorage.setItem('accessToken', accessToken);
         localStorage.setItem('refreshToken', newRefreshToken);

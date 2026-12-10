@@ -1,42 +1,46 @@
 # LocalBoost deployment (fixna-ecosystem)
 
+LocalBoost is a **module** of the consolidated `backend/platform-api`
+(prefix `/api/v1/localboost`, schema `localboost`). There is no standalone
+LocalBoost API or `render-localboost.yaml` anymore.
+
 | Unit | Path |
 |------|------|
-| API | `backend/localboost-api` |
+| API module | `backend/platform-api` (`in.fixna.platform.localboost`) |
 | Web | `frontend/localboost-web` |
-| Migrations | `backend/localboost-api/src/main/resources/db/migration/` |
-| Demo SQL | `tools/localboost/sql/` |
+| Migrations | `backend/platform-api/src/main/resources/db/migration/localboost/` |
 
 ## Pre-deploy
 
-- [ ] PostgreSQL provisioned (**separate** from Consulting — database `fixna` or dedicated Neon branch)
-- [ ] `FIXNA_JWT_SECRET` — unique 32+ character secret
-- [ ] `FIXNA_CORS_ALLOWED_ORIGINS` — production web origin only (e.g. `https://app.fixna.in`)
+- [ ] `platform_db` provisioned (schemas created by `tools/platform/sql/create-platform-database.sql` before first boot)
+- [ ] `FIXNA_JWT_SECRET` — 32+ character secret (shared platform-api secret)
+- [ ] `FIXNA_CORS_ALLOWED_ORIGINS` — includes production web origin (e.g. `https://app.fixna.in`)
 - [ ] `SPRING_PROFILES_ACTIVE=prod`
-- [ ] Flyway V1–V9 applied (automatic on API startup)
-- [ ] Redis URL set if using rate limiting / sessions in prod
+- [ ] Flyway `localboost` V1–V12 applied (automatic on platform-api startup)
+- [ ] Razorpay keys set if live billing is enabled (`FIXNA_RAZORPAY_*`); webhook URL → `POST /api/v1/localboost/billing/webhooks/**`
 
-## API (Render)
+## API (Dokploy / Render — shared platform-api)
 
-Blueprint: **`render-localboost.yaml`**
+Blueprint: **`render-platform-api.yaml`** (or Dokploy image
+`ghcr.io/fixna-in/platform-api:{dev,prod}` — see [`docs/DOKPLOY_DEPLOY.md`](../DOKPLOY_DEPLOY.md))
 
 ```bash
-docker build -f backend/localboost-api/Dockerfile -t fixna-localboost-api .
-docker run -p 8080:8080 \
+docker build -f backend/platform-api/Dockerfile -t fixna-platform-api .
+docker run -p 8080:80 \
   -e SPRING_PROFILES_ACTIVE=prod \
   -e FIXNA_JWT_SECRET=... \
   -e FIXNA_CORS_ALLOWED_ORIGINS=https://app.fixna.in \
-  -e SPRING_DATASOURCE_URL=... \
-  -e POSTGRES_USER=... \
-  -e POSTGRES_PASSWORD=... \
-  fixna-localboost-api
+  -e SPRING_DATASOURCE_URL=jdbc:postgresql://<host>:5432/platform_db \
+  -e DATABASE_USERNAME=platform_user \
+  -e DATABASE_PASSWORD=... \
+  -e SPRING_FLYWAY_USER=fixna_user \
+  -e SPRING_FLYWAY_PASSWORD=... \
+  fixna-platform-api
 ```
 
 Health probes:
 - Liveness: `GET /actuator/health`
-- Readiness: `GET /api/v1/health/readiness`
-
-**Neon (existing prod):** keep external DB URL in Render env instead of Render Postgres if preferred.
+- Readiness: `GET /api/v1/health/ready` (shared probe; LocalBoost module probe at `/api/v1/localboost/health`)
 
 ## Web (Vercel)
 
@@ -44,7 +48,7 @@ Health probes:
 - **Framework:** Next.js (see `vercel.json`)
 - Env:
   ```
-  NEXT_PUBLIC_API_BASE_URL=https://localboost-api.fixna.in/api
+  NEXT_PUBLIC_API_BASE_URL=https://<api-host>/api/v1/localboost
   NEXT_PUBLIC_APP_ENV=prod
   ```
 
@@ -52,17 +56,15 @@ Health probes:
 
 | Location | Purpose |
 |----------|---------|
-| `backend/localboost-api/src/main/resources/db/migration/V*.sql` | Flyway (auto) |
-| `backend/localboost-api/src/main/resources/db/seed/local-test-data.sql` | Local profile seed |
-| `tools/localboost/sql/neon-demo-seed.sql` | Manual Neon demo load |
-| `tools/localboost/sql/schema.sql` | Schema reference |
+| `backend/platform-api/src/main/resources/db/migration/localboost/V*.sql` | Flyway (auto) |
+| `backend/platform-api/src/main/resources/db/seed/local-test-data.sql` | Local profile seed |
 
 See [`docs/database/README.md`](../database/README.md).
 
 ## Post-deploy smoke test
 
-1. `GET /api/v1/health/readiness` → 200 READY
-2. Register tenant / login
+1. `GET /api/v1/health/ready` → 200
+2. Register tenant / login (`/api/v1/localboost/auth/*`)
 3. Create business → campaign → launch (mock platform)
 4. View leads and analytics dashboard
 
@@ -75,6 +77,6 @@ See [`docs/database/README.md`](../database/README.md).
 
 ## Safety rules
 
-- Never share database or JWT secrets with Consulting
-- Never deploy swagger UI in production
+- LocalBoost data stays in the `localboost` schema — never merge migrations across schema directories
+- Never deploy swagger UI in production (disabled via `application-prod.yml`)
 - AI cannot launch campaigns or spend money autonomously

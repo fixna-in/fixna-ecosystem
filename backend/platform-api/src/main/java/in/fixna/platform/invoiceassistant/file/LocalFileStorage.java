@@ -35,7 +35,7 @@ public class LocalFileStorage implements FileStorage {
     public LocalFileStorage(FileStorageProperties properties, JwtProperties jwtProperties) {
         this.basePath = Path.of(properties.basePath()).toAbsolutePath().normalize();
         this.key = Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
-        this.baseUrl = System.getenv().getOrDefault("FIXNA_API_BASE_URL", "http://localhost:8083");
+        this.baseUrl = System.getenv().getOrDefault("FIXNA_API_BASE_URL", "http://localhost:8080");
     }
 
     @Override

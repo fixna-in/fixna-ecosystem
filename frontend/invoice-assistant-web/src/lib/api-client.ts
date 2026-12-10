@@ -1,6 +1,20 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8083/api';
+// Consolidated platform-api serves this module under /api/v1/invoice-assistant.
+// Canonical NEXT_PUBLIC_API_BASE_URL: https://<api-host>/api/v1/invoice-assistant.
+// Legacy .../api and .../api/v1 values are upgraded automatically.
+const MODULE_PREFIX = '/invoice-assistant';
+
+function resolveApiBase(): string {
+  const value = (
+    process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api/v1/invoice-assistant'
+  ).replace(/\/+$/, '');
+  if (value.endsWith(`/v1${MODULE_PREFIX}`)) return value;
+  if (value.endsWith('/v1')) return `${value}${MODULE_PREFIX}`;
+  return `${value}/v1${MODULE_PREFIX}`;
+}
+
+export const API_BASE = resolveApiBase();
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
@@ -67,7 +81,7 @@ apiClient.interceptors.response.use(
       }
 
       try {
-        const res = await axios.post(`${API_BASE}/v1/auth/refresh`, { refreshToken });
+        const res = await axios.post(`${API_BASE}/auth/refresh`, { refreshToken });
         const { accessToken, refreshToken: newRefreshToken } = res.data;
         localStorage.setItem('accessToken', accessToken);
         localStorage.setItem('refreshToken', newRefreshToken);

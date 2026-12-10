@@ -1,20 +1,19 @@
 # Invoice Assistant — Product Overview
 
 Standalone SaaS product within the Fixna ecosystem. Converts invoices and
-receipts into structured, reviewable records and exports. Independently
-deployable (own API, own database, own frontend).
+receipts into structured, reviewable records and exports. Web deploys
+independently; the API is a module of the shared `platform-api` backend.
 
 ## Status: ✅ LIVE — https://invoice.fixna.in
 
 ## Boundaries
 
-- API: `backend/invoice-assistant-api` (Java 21 / Spring Boot 3.5.6 / Maven), port **8083**
-- Web: `frontend/invoice-assistant-web` (Next.js 16 / React 19 / TypeScript), port **3004**
-- Database: PostgreSQL `invoice_assistant` (Flyway `V1–V6`), local port **5435**
-- Deployment: `render-invoice-assistant.yaml` (API on Render) + `frontend/invoice-assistant-web` on Vercel
+- API module: `backend/platform-api` (`in.fixna.platform.invoiceassistant`, prefix `/api/v1/invoice-assistant`, schema `invoiceassistant`, Flyway V1–V11)
+- Web: `frontend/invoice-assistant-web` (Next.js 16 / React 19 / TypeScript), dev port **3004**
+- Deployment: shared `render-platform-api.yaml` (backend) + Vercel (web) — see [`docs/deployment/invoice-assistant.md`](../deployment/invoice-assistant.md)
 
-Do **not** share migrations or databases with Consulting, LocalBoost, or the
-Website Audit product.
+Do **not** share migrations with Consulting, LocalBoost, or the
+Website Audit product — each module keeps its own schema directory.
 
 ## What is implemented (MVP)
 

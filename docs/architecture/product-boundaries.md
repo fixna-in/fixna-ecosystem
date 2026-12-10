@@ -1,15 +1,18 @@
 # Product boundaries
 
-Each product is a separate deployable unit with its own backend, frontend, database, and migration history.
+Each product is a **module** of the consolidated `backend/platform-api`
+modular monolith with its **own PostgreSQL schema and Flyway history** inside
+`platform_db`, plus its own independently deployed web app. Module code under
+`in.fixna.platform.{module}` must never import another module's domain code.
 
 ## LocalBoost
 
 | Layer | Path | Production URLs |
 |-------|------|-----------------|
-| API | `backend/localboost-api` | https://api.fixna.in |
+| API module | `backend/platform-api` (`in.fixna.platform.localboost`), prefix `/api/v1/localboost` | https://api.fixna.in |
 | Web | `frontend/localboost-web` | https://app.fixna.in |
-| Deploy | `render-localboost.yaml` | Render (API) + Vercel (web) |
-| Database | PostgreSQL `fixna` | Neon / Render Postgres |
+| Deploy | `render-platform-api.yaml` (shared backend) | Dokploy/Render (API) + Vercel (web) |
+| Database | `platform_db` schema `localboost` | platform Postgres |
 
 **Owns:** campaigns, businesses, leads, audiences, creatives, platform adapters, subscription billing, LocalBoost AI recommendations.
 
@@ -19,10 +22,10 @@ Each product is a separate deployable unit with its own backend, frontend, datab
 
 | Layer | Path | Planned URLs |
 |-------|------|--------------|
-| API | `backend/consulting-api` | https://api.consulting.fixna.in |
+| API module | `backend/platform-api` (`in.fixna.platform.consulting`), prefix `/api/v1/consulting` | https://api.fixna.in |
 | Web | `frontend/consulting-web` | https://consulting.fixna.in |
-| Deploy | `render-consulting.yaml` | Render (API) + Vercel (web) |
-| Database | PostgreSQL `consulting` | Render Postgres |
+| Deploy | `render-platform-api.yaml` (shared backend) | Dokploy/Render (API) + Vercel (web) |
+| Database | `platform_db` schema `consulting` | platform Postgres |
 
 **Owns:** clients, engagements, projects, tasks, milestones, meetings, proposals, invoices, client portal, public website, consulting AI assistant.
 
@@ -32,10 +35,10 @@ Each product is a separate deployable unit with its own backend, frontend, datab
 
 | Layer | Path | Production URLs |
 |-------|------|-----------------|
-| API | `backend/website-audit-api` | https://api.websiteaudit.fixna.in |
+| API module | `backend/platform-api` (`in.fixna.platform.websiteaudit`), prefix `/api/v1/website-audit` | https://api.fixna.in |
 | Web | `frontend/website-audit-web` | https://websiteaudit.fixna.in |
-| Deploy | `render-website-audit.yaml` | Render (API) + Vercel (web) |
-| Database | PostgreSQL `website_audit` | Render Postgres |
+| Deploy | `render-platform-api.yaml` (shared backend) | Dokploy/Render (API) + Vercel (web) |
+| Database | `platform_db` schema `websiteaudit` | platform Postgres |
 
 **Owns:** website audits, crawl jobs, findings, checks, remediation plans, AI fix suggestions.
 
@@ -45,10 +48,10 @@ Each product is a separate deployable unit with its own backend, frontend, datab
 
 | Layer | Path | Production URLs |
 |-------|------|-----------------|
-| API | `backend/invoice-assistant-api` | https://api.invoice.fixna.in |
+| API module | `backend/platform-api` (`in.fixna.platform.invoiceassistant`), prefix `/api/v1/invoice-assistant` | https://api.fixna.in |
 | Web | `frontend/invoice-assistant-web` | https://invoice.fixna.in |
-| Deploy | `render-invoice-assistant.yaml` | Render (API) + Vercel (web) |
-| Database | PostgreSQL `invoice_assistant` | Render Postgres |
+| Deploy | `render-platform-api.yaml` (shared backend) | Dokploy/Render (API) + Vercel (web) |
+| Database | `platform_db` schema `invoiceassistant` | platform Postgres |
 
 **Owns:** documents, extraction jobs, fields, confidence scores, review workflows, exports.
 
@@ -58,10 +61,10 @@ Each product is a separate deployable unit with its own backend, frontend, datab
 
 | Layer | Path | Production URLs |
 |-------|------|-----------------|
-| API | `backend/hospitality-api` | https://api.hospitality.fixna.in |
+| API module | `backend/platform-api` (`in.fixna.platform.hospitality`), prefix `/api/v1/hospitality` | https://api.fixna.in |
 | Web | `frontend/hospitality-web` | https://hospitality.fixna.in |
-| Deploy | `render-hospitality.yaml` | Render (API) + Vercel (web) |
-| Database | PostgreSQL `hospitality` | Render Postgres |
+| Deploy | `render-platform-api.yaml` (shared backend) | Dokploy/Render (API) + Vercel (web) |
+| Database | `platform_db` schema `hospitality` | platform Postgres |
 
 **Owns:** operations, guest experiences, service workflows, business configuration.
 
@@ -69,26 +72,25 @@ Each product is a separate deployable unit with its own backend, frontend, datab
 
 ## Prohibited dependencies
 
+Modules run in one JVM (`platform-api`), so package-level isolation is the
+enforcement mechanism — module code must not import another module's domain
+packages, repositories, or entities:
+
 ```
-LocalBoost API       ✗→  Consulting API
-Consulting API       ✗→  LocalBoost API
-Website Audit API    ✗→  LocalBoost API
-Website Audit API    ✗→  Consulting API
-Invoice Assistant    ✗→  LocalBoost API
-Invoice Assistant    ✗→  Consulting API
-Hospitality API      ✗→  LocalBoost API
-Hospitality API      ✗→  Consulting API
-platform-common      ✗→  any product package
+localboost module       ✗→  consulting / websiteaudit / invoiceassistant / hospitality
+consulting module       ✗→  localboost / websiteaudit / invoiceassistant / hospitality
+websiteaudit module     ✗→  any other product module
+invoiceassistant module ✗→  any other product module
+hospitality module      ✗→  any other product module
+platform-common         ✗→  any product package
 ```
 
 Allowed:
 
 ```
-LocalBoost API       →  fixna-platform-common
-Consulting API       →  fixna-platform-common
-Website Audit API    →  fixna-platform-common
-Invoice Assistant    →  fixna-platform-common
-Hospitality API      →  fixna-platform-common
+every module          →  fixna-platform-common (shared infrastructure only)
+every module          →  in.fixna.platform.identity / common (shared platform surface)
+cross-module needs    →  explicit service interfaces or domain events + DTOs
 ```
 
 ## User vs client (Consulting)

@@ -6,8 +6,8 @@ Product-specific rules, workflows, and task tracking live under `.cursor/product
 
 | Product | Rules | Workflows | Memory / context |
 |---------|-------|-----------|------------------|
-| **LocalBoost** | [products/localboost/rules/](products/localboost/rules/) | [products/localboost/workflows/](products/localboost/workflows/) | [docs/memory-bank/localboost-*.md](../docs/memory-bank/) |
-| **Consulting** | [products/consulting/rules/](products/consulting/rules/) | — | [docs/memory-bank/](../docs/memory-bank/) |
+| **LocalBoost** | [products/localboost/rules/](products/localboost/rules/) | [products/localboost/workflows/](products/localboost/workflows/) | [docs/products/localboost/](../docs/products/localboost/) |
+| **Consulting** | [products/consulting/rules/](products/consulting/rules/) | — | [docs/implementation/](../docs/implementation/) |
 
 ## Shared entry points
 

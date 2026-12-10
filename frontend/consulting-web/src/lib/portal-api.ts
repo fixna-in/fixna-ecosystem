@@ -7,13 +7,19 @@ import { MeetingSchema } from "./meetings-api";
 import { ProjectSchema } from "./projects-api";
 import { ProposalSchema } from "./proposals-api";
 
+// Consolidated platform-api serves this module under /api/v1/consulting.
+const MODULE_PREFIX = "/consulting";
+
 function resolveBaseUrl(): string {
   const raw =
     process.env.NEXT_PUBLIC_API_BASE_URL ??
     process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:8081/api/v1";
-  const trimmed = raw.replace(/\/+$/, "");
-  return trimmed.endsWith("/v1") ? trimmed : `${trimmed}/v1`;
+    "http://localhost:8080/api/v1/consulting";
+  let trimmed = raw.replace(/\/+$/, "");
+  if (trimmed.endsWith(`/v1${MODULE_PREFIX}`)) return trimmed;
+  if (trimmed.endsWith("/v1")) trimmed += MODULE_PREFIX;
+  else trimmed += `/v1${MODULE_PREFIX}`;
+  return trimmed;
 }
 
 const PORTAL_REFRESH_KEY = "fixna.portal.refreshToken";

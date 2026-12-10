@@ -2,19 +2,18 @@
 
 Standalone SaaS product within the Fixna ecosystem. Identifies technical and
 on‑page website issues, shows evidence, and provides a prioritized remediation
-plan. Independently deployable (own API, own database, own frontend).
+plan. Web deploys independently; the API is a module of the shared `platform-api` backend.
 
 ## Status: ✅ LIVE — https://websiteaudit.fixna.in
 
 ## Boundaries
 
-- API: `backend/website-audit-api` (Java 21 / Spring Boot 3.5.6 / Maven), port **8082**
-- Web: `frontend/website-audit-web` (Next.js 16 / React 19 / TypeScript), port **3003**
-- Database: PostgreSQL `website_audit` (Flyway `V1–V3`), local port **5434**
-- Deployment: `render-website-audit.yaml` (API on Render) + `frontend/website-audit-web` on Vercel
+- API module: `backend/platform-api` (`in.fixna.platform.websiteaudit`, prefix `/api/v1/website-audit`, schema `websiteaudit`, Flyway V1–V6)
+- Web: `frontend/website-audit-web` (Next.js 16 / React 19 / TypeScript), dev port **3003**
+- Deployment: shared `render-platform-api.yaml` (backend) + Vercel (web) — see [`docs/deployment/website-audit.md`](../deployment/website-audit.md)
 
-Do **not** share migrations or databases with Consulting, LocalBoost, or the
-Invoice Assistant product.
+Do **not** share migrations with Consulting, LocalBoost, or the
+Invoice Assistant product — each module keeps its own schema directory.
 
 ## What is implemented (MVP)
 

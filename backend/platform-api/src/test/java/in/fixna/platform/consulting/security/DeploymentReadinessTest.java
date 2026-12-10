@@ -47,20 +47,22 @@ class DeploymentReadinessTest {
     @Test
     void dockerfileAndRenderConfigExist() throws Exception {
         Path repoRoot = repoRoot();
-        assertThat(Files.exists(repoRoot.resolve("backend/consulting-api/Dockerfile"))).isTrue();
-        assertThat(Files.exists(repoRoot.resolve("backend/consulting-api/.dockerignore"))).isTrue();
-        assertThat(Files.exists(repoRoot.resolve("render-consulting.yaml"))).isTrue();
+        // Consolidated platform-api is the only backend (standalone
+        // consulting-api removed 2026-12-10); its Dockerfile + Render
+        // blueprint are the deployment contract now.
+        assertThat(Files.exists(repoRoot.resolve("backend/platform-api/Dockerfile"))).isTrue();
+        assertThat(Files.exists(repoRoot.resolve("render-platform-api.yaml"))).isTrue();
         assertThat(Files.exists(repoRoot.resolve("frontend/consulting-web/vercel.json"))).isTrue();
         assertThat(Files.exists(repoRoot.resolve("docs/database/README.md"))).isTrue();
-        String render = Files.readString(repoRoot.resolve("render-consulting.yaml"));
-        assertThat(render).contains("backend/consulting-api");
+        String render = Files.readString(repoRoot.resolve("render-platform-api.yaml"));
+        assertThat(render).contains("backend/platform-api");
         assertThat(render).contains("/api/v1/health/ready");
     }
 
     @Test
-    void ciRunsConsultingApiAndWebBuilds() throws Exception {
+    void ciRunsPlatformApiAndWebBuilds() throws Exception {
         String workflow = Files.readString(repoRoot().resolve(".github/workflows/ci.yml"));
-        assertThat(workflow).contains("consulting-api:");
+        assertThat(workflow).contains("platform-api:");
         assertThat(workflow).contains("consulting-web:");
         assertThat(workflow).contains("build:consulting");
     }
@@ -68,7 +70,7 @@ class DeploymentReadinessTest {
     @Test
     void databaseScriptsDocumented() {
         Path repoRoot = repoRoot();
-        assertThat(Files.exists(repoRoot.resolve("backend/consulting-api/src/main/resources/db/README.md")))
+        assertThat(Files.exists(repoRoot.resolve("docs/database/README.md")))
                 .isTrue();
     }
 
@@ -87,7 +89,7 @@ class DeploymentReadinessTest {
             return direct;
         }
         return module.resolve("backend")
-                .resolve("consulting-api")
+                .resolve("platform-api")
                 .resolve("src")
                 .resolve("main")
                 .resolve("resources");
@@ -95,7 +97,7 @@ class DeploymentReadinessTest {
 
     private static Path repoRoot() {
         Path module = Path.of("").toAbsolutePath();
-        if (Files.exists(module.resolve("backend/consulting-api/pom.xml"))) {
+        if (Files.exists(module.resolve("backend/platform-api/pom.xml"))) {
             return module;
         }
         if (Files.exists(module.resolve("pom.xml"))
@@ -103,7 +105,7 @@ class DeploymentReadinessTest {
             return module.getParent().getParent();
         }
         Path parent = module.getParent();
-        if (parent != null && Files.exists(parent.resolve("backend/consulting-api/pom.xml"))) {
+        if (parent != null && Files.exists(parent.resolve("backend/platform-api/pom.xml"))) {
             return parent;
         }
         return module;

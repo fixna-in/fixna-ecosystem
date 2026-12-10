@@ -97,3 +97,24 @@ fixna:
     hsts-enabled: ${FIXNA_HSTS_ENABLED:false}
     rate-limit:
       per-ip-per-minute: ${FIXNA_RATE_LIMIT_PER_IP_PER_MINUTE:100}
+  # Razorpay (LocalBoost billing). Canonical keys are fixna.razorpay.*;
+  # the razorpay.* aliases below exist because RazorpayPaymentProvider
+  # binds ${razorpay.*} directly — both prefixes must stay in sync.
+  razorpay:
+    key-id: ${FIXNA_RAZORPAY_KEY_ID:${RAZORPAY_KEY_ID:}}
+    key-secret: ${FIXNA_RAZORPAY_KEY_SECRET:${RAZORPAY_KEY_SECRET:}}
+    webhook-secret: ${FIXNA_RAZORPAY_WEBHOOK_SECRET:${RAZORPAY_WEBHOOK_SECRET:}}
+    plan:
+      free: ${FIXNA_RAZORPAY_PLAN_FREE:}
+      starter: ${FIXNA_RAZORPAY_PLAN_STARTER:}
+      growth: ${FIXNA_RAZORPAY_PLAN_GROWTH:}
+
+# Aliases consumed by RazorpayPaymentProvider (@Value ${razorpay.*}).
+razorpay:
+  key-id: ${fixna.razorpay.key-id:}
+  key-secret: ${fixna.razorpay.key-secret:}
+  webhook-secret: ${fixna.razorpay.webhook-secret:}
+  plan:
+    free: ${fixna.razorpay.plan.free:}
+    starter: ${fixna.razorpay.plan.starter:}
+    growth: ${fixna.razorpay.plan.growth:}

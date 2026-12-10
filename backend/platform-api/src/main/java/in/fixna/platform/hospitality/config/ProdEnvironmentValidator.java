@@ -57,8 +57,8 @@ public class ProdEnvironmentValidator implements ApplicationRunner {
         String jdbcScheme = jdbcScheme(url);
         if (!"postgresql".equalsIgnoreCase(jdbcScheme)) {
             LOG.warn("Datasource URL does not use the jdbc:postgresql scheme (scheme={}) — "
-                    + "Render connectionString is postgres:// and must be converted;"
-                    + " see render-hospitality.yaml",
+                    + "Render connectionString is postgres:// and must be converted; "
+                    + "see docs/DOKPLOY_DEPLOY.md (platform-api datasource)",
                     jdbcScheme);
         }
         LOG.info("Prod datasource check passed (host masked): {}", maskJdbcUrl(url));

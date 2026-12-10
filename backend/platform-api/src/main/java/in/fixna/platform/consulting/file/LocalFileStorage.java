@@ -36,7 +36,7 @@ public class LocalFileStorage implements FileStorage {
         this.basePath = Path.of(properties.basePath()).toAbsolutePath().normalize();
         this.key = Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
         // Base URL for the API - default to localhost for development
-        this.baseUrl = System.getenv().getOrDefault("FIXNA_API_BASE_URL", "http://localhost:8081");
+        this.baseUrl = System.getenv().getOrDefault("FIXNA_API_BASE_URL", "http://localhost:8080");
     }
 
     @Override

@@ -1,117 +1,34 @@
 # Dokploy Deployment Handoff Guide
 
-This guide details the deployment specifications for all backend services in the **Fixna Ecosystem** running on Dokploy (Hostinger VPS) with PostgreSQL 18 (`fixnainfra-postgresadmin-qfasaa`).
+This guide details the deployment specifications for the **Fixna Ecosystem**
+backend running on Dokploy (Hostinger VPS) with PostgreSQL 18
+(`fixnainfra-postgresadmin-qfasaa`).
+
+Since the 2026-12-10 consolidation there is **one backend deployable** —
+`backend/platform-api`, a modular monolith hosting every product module
+(localboost, consulting, hospitality, website-audit, invoice-assistant, plus
+shared identity/contact/health) against **one** `platform_db` with one schema
+per module. The five standalone per-product APIs (`consulting-api`,
+`localboost-api`, `hospitality-api`, `website-audit-api`,
+`invoice-assistant-api`), their images, their per-product databases
+(`consulting_db`, `localboost_db`, …), and their domains
+(`api.consulting.fixna.in`, …) are gone — do not recreate them. Each web app
+still deploys independently (Vercel) against its module prefix on the shared
+API host; see [`docs/deployment/README.md`](deployment/README.md).
 
 ---
 
 ## **Global Infrastructure Architecture**
 - **Database Server**: `fixnainfra-postgresadmin-qfasaa:5432` (Internal Docker network only)
 - **Reverse Proxy**: Traefik (manages public HTTPS routing to container port 80)
-- **Container Port**: `80` (All backend services listen on port 80 inside their container)
-- **Network Requirement**: Every application container must join the same internal Docker network as the PostgreSQL service.
+- **Container Port**: `80` (the single platform-api container listens on port 80)
+- **Network Requirement**: The platform-api container must join the same internal Docker network as the PostgreSQL service.
 
 ---
 
-## **Service Configurations**
+## **Service Configuration**
 
-### **1. Consulting API (`consulting-api`)**
-- **Image Name**: `ghcr.io/fixna-in/consulting-api`
-- **Tags**: `prod` (for main), `dev` (for dev), `build-<RUN_NUMBER>` (incremental build version), or `sha-<short-sha>` (e.g. `sha-b72a515` — **not** the bare short SHA `b72a515`). Prefer the rolling `dev`/`prod` tag in Dokploy so pulls always resolve to the latest published image.
-- **Container Port**: `80`
-- **Domain**: 
-  - Production: `api.consulting.fixna.in`
-  - Development: `consulting-api.dev.fixna.in`
-- **Health Path**: `/api/v1/health/ready`
-- **Database URL Format**: 
-  `postgresql://consulting_user:<PASSWORD>@fixnainfra-postgresadmin-qfasaa:5432/consulting_db`
-- **Runtime Variables**:
-  - `SPRING_PROFILES_ACTIVE` (`prod` or `dev`)
-  - `POSTGRES_PASSWORD`
-  - `FIXNA_JWT_SECRET`
-  - `FIXNA_CORS_ALLOWED_ORIGINS`
-- **Build-Time Variables**: None required
-
----
-
-### **2. LocalBoost API (`localboost-api`)**
-- **Image Name**: `ghcr.io/fixna-in/localboost-api`
-- **Tags**: `prod`, `dev`, `build-<RUN_NUMBER>`, or `sha-<short-sha>` (e.g. `sha-b72a515`, **not** bare `b72a515`). Prefer rolling `dev`/`prod` in Dokploy.
-- **Container Port**: `80`
-- **Domain**: 
-  - Production: `api.localboost.fixna.in`
-  - Development: `localboost-api.dev.fixna.in`
-- **Health Path**: `/api/v1/health/readiness`
-- **Database URL Format**: 
-  `postgresql://localboost_user:<PASSWORD>@fixnainfra-postgresadmin-qfasaa:5432/localboost_db`
-- **Runtime Variables**:
-  - `SPRING_PROFILES_ACTIVE` (`prod` or `dev`)
-  - `POSTGRES_PASSWORD`
-  - `FIXNA_JWT_SECRET`
-  - `FIXNA_CORS_ALLOWED_ORIGINS`
-  - `REDIS_URL` (optional)
-- **Build-Time Variables**: None required
-
----
-
-### **3. Hospitality API (`hospitality-api`)**
-- **Image Name**: `ghcr.io/fixna-in/hospitality-api`
-- **Tags**: `prod`, `dev`, `build-<RUN_NUMBER>`, or `sha-<short-sha>` (e.g. `sha-b72a515`, **not** bare `b72a515`). Prefer rolling `dev`/`prod` in Dokploy.
-- **Container Port**: `80`
-- **Domain**: 
-  - Production: `api.hospitality.fixna.in`
-  - Development: `hospitality-api.dev.fixna.in`
-- **Health Path**: `/api/v1/health/readiness`
-- **Database URL Format**: 
-  `postgresql://hospitality_user:<PASSWORD>@fixnainfra-postgresadmin-qfasaa:5432/hospitality_db`
-- **Runtime Variables**:
-  - `SPRING_PROFILES_ACTIVE` (`prod` or `dev`)
-  - `POSTGRES_PASSWORD`
-  - `FIXNA_JWT_SECRET`
-  - `FIXNA_CORS_ALLOWED_ORIGINS`
-- **Build-Time Variables**: None required
-
----
-
-### **4. Website Audit API (`website-audit-api`)**
-- **Image Name**: `ghcr.io/fixna-in/website-audit-api`
-- **Tags**: `prod`, `dev`, `build-<RUN_NUMBER>`, or `sha-<short-sha>` (e.g. `sha-b72a515`, **not** bare `b72a515`). Prefer rolling `dev`/`prod` in Dokploy.
-- **Container Port**: `80`
-- **Domain**: 
-  - Production: `api.website-audit.fixna.in`
-  - Development: `website-audit-api.dev.fixna.in`
-- **Health Path**: `/api/v1/health/ready`
-- **Database URL Format**: 
-  `postgresql://website_audit_user:<PASSWORD>@fixnainfra-postgresadmin-qfasaa:5432/website_audit_db`
-- **Runtime Variables**:
-  - `SPRING_PROFILES_ACTIVE` (`prod` or `dev`)
-  - `POSTGRES_PASSWORD`
-  - `FIXNA_JWT_SECRET`
-  - `FIXNA_CORS_ALLOWED_ORIGINS`
-- **Build-Time Variables**: None required
-
----
-
-### **5. Invoice Assistant API (`invoice-assistant-api`)**
-- **Image Name**: `ghcr.io/fixna-in/invoice-assistant-api`
-- **Tags**: `prod`, `dev`, `build-<RUN_NUMBER>`, or `sha-<short-sha>` (e.g. `sha-b72a515`, **not** bare `b72a515`). Prefer rolling `dev`/`prod` in Dokploy.
-- **Container Port**: `80`
-- **Domain**: 
-  - Production: `api.invoice-assistant.fixna.in`
-  - Development: `invoice-assistant-api.dev.fixna.in`
-- **Health Path**: `/api/v1/health/ready`
-- **Database URL Format**: 
-  `postgresql://invoice_assistant_user:<PASSWORD>@fixnainfra-postgresadmin-qfasaa:5432/invoice_assistant_db`
-- **Runtime Variables**:
-  - `SPRING_PROFILES_ACTIVE` (`prod` or `dev`)
-  - `POSTGRES_PASSWORD`
-  - `FIXNA_JWT_SECRET`
-  - `FIXNA_CORS_ALLOWED_ORIGINS`
-- **Build-Time Variables**: None required
-- **Dokploy image (copy exactly)**: `ghcr.io/fixna-in/invoice-assistant-api:dev` (dev) / `:prod` (main). Do **not** use a bare short SHA (`b72a515`) — CI tags are `sha-<short-sha>`.
-
----
-
-### **6. Platform API (`platform-api`, consolidated modular monolith)**
+### **Platform API (`platform-api`, consolidated modular monolith)**
 
 - **Image Name**: `ghcr.io/fixna-in/platform-api`
 - **Tags**: `prod`, `dev`, `build-<RUN_NUMBER>`, or `sha-<short-sha>` (e.g. `sha-b72a515`, **not** bare `b72a515`). Prefer rolling `dev`/`prod` in Dokploy.

@@ -7,7 +7,7 @@ Structured architecture documentation for the Fixna ecosystem.
 | [ecosystem.md](./architecture/ecosystem.md) | Overview and principles |
 | [product-boundaries.md](./architecture/product-boundaries.md) | LocalBoost / Consulting / Hospitality isolation |
 | [shared-platform.md](./architecture/shared-platform.md) | `fixna-platform-common` library |
-| [database-isolation.md](./architecture/database-isolation.md) | Per-product databases and Flyway |
+| [database-isolation.md](./architecture/database-isolation.md) | One `platform_db`, one schema + Flyway history per module |
 | [deployment.md](./architecture/deployment.md) | Render, Vercel, Docker, CI |
 
 ## Products
@@ -16,7 +16,9 @@ Structured architecture documentation for the Fixna ecosystem.
 |---------|-----|
 | LocalBoost | [products/localboost.md](./products/localboost.md) |
 | Consulting | [products/consulting.md](./products/consulting.md) |
-| Hospitality | [products/hospitality.md](./products/hospitality.md) (placeholder) |
+| Hospitality | [products/hospitality.md](./products/hospitality.md) |
+| Website Audit | [products/website-audit.md](./products/website-audit.md) |
+| Invoice Assistant | [products/invoice-assistant.md](./products/invoice-assistant.md) |
 
 ## Decisions (ADRs)
 

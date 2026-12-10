@@ -35,21 +35,8 @@ jobs:
       fail-fast: false
       matrix:
         product:
-          - name: consulting
-            dir: consulting-api
-            health: /api/v1/health/ready
-          - name: localboost
-            dir: localboost-api
-            health: /api/v1/health/readiness
-          - name: hospitality
-            dir: hospitality-api
-            health: /api/v1/health/readiness
-          - name: website-audit
-            dir: website-audit-api
-            health: /api/v1/health/ready
-          - name: invoice-assistant
-            dir: invoice-assistant-api
-            health: /api/v1/health/ready
+          # Standalone product APIs were consolidated into platform-api and
+          # removed 2026-12-10; only the platform image is built from backend/.
           - name: platform
             dir: platform-api
             health: /api/v1/health/ready
@@ -151,21 +138,11 @@ jobs:
       - name: Trigger Dokploy deploy (Dev)
         if: github.event_name == 'push' && (github.ref_name == 'dev' || github.ref == 'refs/heads/dev')
         env:
-          DOKPLOY_HOOK_LOCALBOOST: ${{ secrets.DOKPLOY_HOOK_LOCALBOOST_API_DEV }}
-          DOKPLOY_HOOK_CONSULTING: ${{ secrets.DOKPLOY_HOOK_CONSULTING_API_DEV }}
-          DOKPLOY_HOOK_HOSPITALITY: ${{ secrets.DOKPLOY_HOOK_HOSPITALITY_API_DEV }}
-          DOKPLOY_HOOK_WEBSITE_AUDIT: ${{ secrets.DOKPLOY_HOOK_WEBSITE_AUDIT_API_DEV }}
-          DOKPLOY_HOOK_INVOICE_ASSISTANT: ${{ secrets.DOKPLOY_HOOK_INVOICE_ASSISTANT_API_DEV }}
           DOKPLOY_HOOK_PLATFORM: ${{ secrets.DOKPLOY_HOOK_PLATFORM_API_DEV }}
           PRODUCT_NAME: ${{ matrix.product.name }}
         run: |
           HOOK=""
           case "$PRODUCT_NAME" in
-            localboost) HOOK="$DOKPLOY_HOOK_LOCALBOOST" ;;
-            consulting) HOOK="$DOKPLOY_HOOK_CONSULTING" ;;
-            hospitality) HOOK="$DOKPLOY_HOOK_HOSPITALITY" ;;
-            website-audit) HOOK="$DOKPLOY_HOOK_WEBSITE_AUDIT" ;;
-            invoice-assistant) HOOK="$DOKPLOY_HOOK_INVOICE_ASSISTANT" ;;
             platform) HOOK="$DOKPLOY_HOOK_PLATFORM" ;;
           esac
           if [ -n "$HOOK" ]; then

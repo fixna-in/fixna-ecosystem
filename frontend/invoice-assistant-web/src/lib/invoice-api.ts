@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import apiClient from './api-client';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8083/api';
+import apiClient, { API_BASE } from './api-client';
 
 // --- Auth -----------------------------------------------------------------
 
@@ -30,17 +28,17 @@ export interface Me {
 }
 
 export async function login(input: { email: string; password: string }): Promise<AuthResponse> {
-  const { data } = await apiClient.post('/v1/auth/login', input);
+  const { data } = await apiClient.post('/auth/login', input);
   return AuthResponseSchema.parse(data);
 }
 
 export async function register(input: RegisterInput): Promise<AuthResponse> {
-  const { data } = await apiClient.post('/v1/auth/register', input);
+  const { data } = await apiClient.post('/auth/register', input);
   return AuthResponseSchema.parse(data);
 }
 
 export async function me(): Promise<Me> {
-  const { data } = await apiClient.get('/v1/me');
+  const { data } = await apiClient.get('/me');
   const parsed = z
     .object({
       id: z.string(),
@@ -118,7 +116,7 @@ export type InvoiceExtraction = z.infer<typeof InvoiceExtractionSchema>;
 export async function uploadDocument(file: File): Promise<InvoiceDocument> {
   const form = new FormData();
   form.append('file', file);
-  const { data } = await apiClient.post('/v1/invoice-documents', form, {
+  const { data } = await apiClient.post('/invoice-documents', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
     timeout: 60000,
   });
@@ -126,31 +124,31 @@ export async function uploadDocument(file: File): Promise<InvoiceDocument> {
 }
 
 export async function listDocuments(page = 0, size = 50): Promise<DocumentPage> {
-  const { data } = await apiClient.get('/v1/invoice-documents', { params: { page, size } });
+  const { data } = await apiClient.get('/invoice-documents', { params: { page, size } });
   return DocumentPageSchema.parse(data);
 }
 
 export async function getDocument(documentId: string): Promise<InvoiceDocument> {
-  const { data } = await apiClient.get(`/v1/invoice-documents/${documentId}`);
+  const { data } = await apiClient.get(`/invoice-documents/${documentId}`);
   return InvoiceDocumentSchema.parse(data);
 }
 
 export async function deleteDocument(documentId: string): Promise<void> {
-  await apiClient.delete(`/v1/invoice-documents/${documentId}`);
+  await apiClient.delete(`/invoice-documents/${documentId}`);
 }
 
 export async function startExtraction(documentId: string): Promise<InvoiceDocumentJob> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/extract`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/extract`);
   return InvoiceDocumentJobSchema.parse(data);
 }
 
 export async function getJob(jobId: string): Promise<InvoiceDocumentJob> {
-  const { data } = await apiClient.get(`/v1/invoice-jobs/${jobId}`);
+  const { data } = await apiClient.get(`/invoice-jobs/${jobId}`);
   return InvoiceDocumentJobSchema.parse(data);
 }
 
 export async function getExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.get(`/v1/invoice-documents/${documentId}/extraction`);
+  const { data } = await apiClient.get(`/invoice-documents/${documentId}/extraction`);
   return InvoiceExtractionSchema.parse(data);
 }
 
@@ -160,24 +158,24 @@ export async function confirmField(
   fieldValue: string
 ): Promise<InvoiceField> {
   const { data } = await apiClient.post(
-    `/v1/invoice-documents/${documentId}/fields/${fieldId}/confirm`,
+    `/invoice-documents/${documentId}/fields/${fieldId}/confirm`,
     { fieldValue }
   );
   return InvoiceFieldSchema.parse(data);
 }
 
 export async function approveExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/approve`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/approve`);
   return InvoiceExtractionSchema.parse(data);
 }
 
 export async function rejectExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/reject`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/reject`);
   return InvoiceExtractionSchema.parse(data);
 }
 
 export async function postExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/post`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/post`);
   return InvoiceExtractionSchema.parse(data);
 }
 
@@ -185,7 +183,7 @@ export async function exportExtraction(
   documentId: string,
   format: 'csv' | 'json' = 'csv'
 ): Promise<string> {
-  const { data } = await apiClient.get(`/v1/invoice-documents/${documentId}/export`, {
+  const { data } = await apiClient.get(`/invoice-documents/${documentId}/export`, {
     params: { format },
     responseType: 'text',
   });
@@ -195,7 +193,7 @@ export async function exportExtraction(
 /** Original bytes are only reachable with a bearer token, so fetch as a blob. */
 export async function fetchDocumentBlob(documentId: string): Promise<Blob> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-  const res = await fetch(`${API_BASE}/v1/invoice-documents/${documentId}/content`, {
+  const res = await fetch(`${API_BASE}/invoice-documents/${documentId}/content`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {

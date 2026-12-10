@@ -1,15 +1,18 @@
 # Fixna Ecosystem — Service, Web & CI Matrix
 
-## 1. Backend APIs (`backend/*`) — Java 21 / Spring Boot 3.5.6
+## 1. Backend — `backend/platform-api` (consolidated modular monolith) — Java 21 / Spring Boot 3.5.6
 
-| Service | Version | Local Port | DB (`local` / Dokploy) | Flyway | Health Endpoints | Notes |
-|---|---|---|---|---|---|---|
-| `fixna-platform-common` | `1.0.0` | — | — | — | — | Shared CORS, security headers, `RequestIdFilter`, `ApiError`/`GlobalExceptionHandler`, `PasswordConfig`, MDC logging, `billing` entities (`Subscription`, `WebhookEvent`) |
-| `localboost-api` | `1.1.0` | `8080` | `localboost_db` (`5432`) | `V1`–`V11` | `/api/v1/health`, `/api/v1/health/readiness` | Businesses, campaigns, leads, analytics, mock platform adapters, advisory AI w/ daily quota, Razorpay billing/webhooks, Redis config |
-| `consulting-api` | `1.2.0` | `8081` | `consulting_db` (`5433`) | `V1`–`V19` | `/api/v1/health`, `/api/v1/health/ready` | CRM, engagements/projects/milestones/tasks, meetings, proposals, BigDecimal invoicing + `ManualPaymentProvider`, client portal (`clientId` JWT claim), public site, `MockAiProvider`, plus embedded Website Audit (`V10`,`V12`) & Invoice Assist (`V11`,`V13`–`V16`) |
-| `website-audit-api` | `1.1.0` | `8082` | `website_audit_db` (`5434`) | `V1`–`V5` | `/api/v1/health`, `/api/v1/health/ready` | Sync + async 202 bounded crawl jobs (25 pages, depth 2, 60s), SSRF/DNS-rebinding pinned-IP `WebsiteFetcher`, deterministic checks, CSP HTML report, advisory AI fixes |
-| `invoice-assistant-api` | `1.1.0` | `8083` | `invoice_assistant_db` (`5435`) | `V1`–`V10` | `/api/v1/health`, `/api/v1/health/ready` | Private PDF intake (`<=10MB`, `%PDF-`, sha256 dedupe), PDFBox 3.0.3 extraction + OCR hook, `BigDecimal` `MoneyGrammar`, `ConfidenceGate`, confirm/approve/reject/post workflow, CSV/JSON export, retention & quota jobs |
-| `hospitality-api` | `1.1.0` | `8084` | `hospitality_db` (`5436`) | `V1`–`V4` | `/api/v1/health`, `/api/v1/health/readiness` | Auth (`/register`, `/login`, `/refresh`), `/me`, health/readiness, rate limiting, Redis health disabled; no hospitality domain endpoints yet |
+One deployable, one `platform_db`, one schema + Flyway history per module. Local: `127.0.0.1:8080` (compose) / `:8080` native; container port `80`. Health: `GET /api/v1/health/ready` (shared probe) + `GET /actuator/health`.
+
+| Module (`in.fixna.platform.*`) | Prefix | Schema | Flyway | Notes |
+|---|---|---|---|---|
+| `fixna-platform-common` (lib) | — | — | — | Shared CORS, security headers, `RequestIdFilter`, `ApiError`/`GlobalExceptionHandler`, `PasswordConfig`, MDC logging, `billing` entities (`Subscription`, `WebhookEvent` → `platform` schema via `hibernate.default_schema`) |
+| `localboost` | `/api/v1/localboost` | `localboost` | `V1`–`V12` | Businesses, campaigns, leads, analytics, mock platform adapters, advisory AI w/ daily quota, Razorpay billing/webhooks |
+| `consulting` | `/api/v1/consulting` | `consulting` | `V1`–`V9`, `V15`, `V17`–`V20` | CRM, engagements/projects/milestones/tasks, meetings, proposals, BigDecimal invoicing + `ManualPaymentProvider`, client portal (`clientId` JWT claim), public site, `MockAiProvider` |
+| `websiteaudit` | `/api/v1/website-audit` | `websiteaudit` | `V1`–`V6` | Sync + async 202 bounded crawl jobs (25 pages, depth 2, 60s), SSRF/DNS-rebinding pinned-IP `WebsiteFetcher`, deterministic checks, CSP HTML report, advisory AI fixes |
+| `invoiceassistant` | `/api/v1/invoice-assistant` | `invoiceassistant` | `V1`–`V11` | Private PDF intake (`<=10MB`, `%PDF-`, sha256 dedupe), PDFBox 3.0.3 extraction + OCR hook, `BigDecimal` `MoneyGrammar`, `ConfidenceGate`, confirm/approve/reject/post workflow, CSV/JSON export, retention & quota jobs |
+| `hospitality` | `/api/v1/hospitality` | `hospitality` | `V1`–`V5` | Auth (`/register`, `/login`, `/refresh`), `/me`, rate limiting, Redis health disabled; operations, guest experiences, service workflows, business configuration |
+| `identity` + `contact` (shared) | `/api/v1/platform/auth/**`, `/api/v1/contact` | `platform` | `V1`–`V4` | Corporate identity/auth + contact form (fixna-web) |
 
 ## 2. Frontend Apps (`frontend/*`) & Shared Packages (`packages/*`)
 
@@ -25,7 +28,7 @@
 | `frontend/fixna-web` | `@fixna/web` | `3002` | Plain CSS (`@fixna/design-system`) | Public corporate site (11 routes, `/api/contact` Google Sheets + mailto fallback) |
 
 ## 3. CI/CD & Deployment Configs
-- `.github/workflows/ci.yml` (`main`, `develop`): runs `fixna-platform-common`, all 5 APIs (tests + package + migration count checks), and all 6 web app builds.
-- `.github/workflows/build-apis.yml` (`main`, `dev`): path-filtered matrix building/pushing `ghcr.io/fixna-in/<product>-api` and triggering `DOKPLOY_HOOK_*_API_DEV` webhooks on `dev`.
+- `.github/workflows/ci.yml` (`main`, `develop`): runs `fixna-platform-common`, the consolidated `platform-api` (tests + package + migration count checks), and all 6 web app builds.
+- `.github/workflows/build-apis.yml` (`main`, `dev`): builds/pushes the single `ghcr.io/fixna-in/platform-api` image and triggers `DOKPLOY_HOOK_PLATFORM_API_DEV` on `dev`.
 - `.github/workflows/build-uis.yml` (`main`, `dev`): currently builds/pushes `frontend/fixna-web` only.
-- `render-*.yaml` (5 files at root) + `env/*.env` (5 template files) + `tools/setup-all-databases.sql` + `docs/DOKPLOY_DEPLOY.md`.
+- `render-platform-api.yaml` (single root blueprint) + `.env.example` + `tools/platform/sql/*.sql` + `docs/DOKPLOY_DEPLOY.md`.

@@ -46,21 +46,23 @@ class DeploymentReadinessTest {
     @Test
     void dockerfileAndRenderConfigExist() throws Exception {
         Path repoRoot = repoRoot();
-        assertThat(Files.exists(repoRoot.resolve("backend/localboost-api/Dockerfile"))).isTrue();
-        assertThat(Files.exists(repoRoot.resolve("backend/localboost-api/.dockerignore"))).isTrue();
-        assertThat(Files.exists(repoRoot.resolve("render-localboost.yaml"))).isTrue();
+        // Consolidated platform-api is the only backend (standalone
+        // localboost-api removed 2026-12-10); its Dockerfile + Render
+        // blueprint are the deployment contract now.
+        assertThat(Files.exists(repoRoot.resolve("backend/platform-api/Dockerfile"))).isTrue();
+        assertThat(Files.exists(repoRoot.resolve("render-platform-api.yaml"))).isTrue();
         assertThat(Files.exists(repoRoot.resolve("frontend/localboost-web/vercel.json"))).isTrue();
         assertThat(Files.exists(repoRoot.resolve("docs/database/README.md"))).isTrue();
-        String render = Files.readString(repoRoot.resolve("render-localboost.yaml"));
+        String render = Files.readString(repoRoot.resolve("render-platform-api.yaml"));
         assertThat(render).contains("dockerContext: .");
         assertThat(render).contains("fixna-platform-common");
-        assertThat(render).contains("/api/v1/health/readiness");
+        assertThat(render).contains("/api/v1/health/ready");
     }
 
     @Test
     void ciRunsApiAndWebBuilds() throws Exception {
         String workflow = Files.readString(repoRoot().resolve(".github/workflows/ci.yml"));
-        assertThat(workflow).contains("localboost-api:");
+        assertThat(workflow).contains("platform-api:");
         assertThat(workflow).contains("localboost-web:");
         assertThat(workflow).contains("build:localboost");
     }
@@ -68,8 +70,8 @@ class DeploymentReadinessTest {
     @Test
     void databaseScriptsDocumented() {
         Path repoRoot = repoRoot();
-        assertThat(Files.exists(repoRoot.resolve("backend/localboost-api/src/main/resources/db/README.md"))).isTrue();
-        assertThat(Files.exists(repoRoot.resolve("tools/localboost/sql/schema.sql"))).isTrue();
+        assertThat(Files.exists(repoRoot.resolve("docs/database/README.md"))).isTrue();
+        assertThat(Files.exists(repoRoot.resolve("tools/platform/sql/create-platform-database.sql"))).isTrue();
     }
 
     private static Path migrationDirectory() {
@@ -87,7 +89,7 @@ class DeploymentReadinessTest {
             return direct;
         }
         return module.resolve("backend")
-                .resolve("localboost-api")
+                .resolve("platform-api")
                 .resolve("src")
                 .resolve("main")
                 .resolve("resources");
@@ -95,7 +97,7 @@ class DeploymentReadinessTest {
 
     private static Path repoRoot() {
         Path module = Path.of("").toAbsolutePath();
-        if (Files.exists(module.resolve("backend/localboost-api/pom.xml"))) {
+        if (Files.exists(module.resolve("backend/platform-api/pom.xml"))) {
             return module;
         }
         if (Files.exists(module.resolve("pom.xml"))
@@ -103,7 +105,7 @@ class DeploymentReadinessTest {
             return module.getParent().getParent();
         }
         Path parent = module.getParent();
-        if (parent != null && Files.exists(parent.resolve("backend/localboost-api/pom.xml"))) {
+        if (parent != null && Files.exists(parent.resolve("backend/platform-api/pom.xml"))) {
             return parent;
         }
         return module;

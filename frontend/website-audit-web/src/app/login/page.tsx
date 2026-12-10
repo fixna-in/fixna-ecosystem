@@ -24,7 +24,7 @@ export default function LoginPage() {
         mode === 'login'
           ? { email, password }
           : { email, password, firstName: firstName || undefined, lastName: lastName || undefined };
-      const { data } = await apiClient.post(`/v1/auth/${mode}`, payload);
+      const { data } = await apiClient.post(`/auth/${mode}`, payload);
       localStorage.setItem('accessToken', data.accessToken);
       localStorage.setItem('refreshToken', data.refreshToken);
       router.push('/');
