@@ -32,6 +32,29 @@ ORDER BY privilege_type;
 -- Expected after provisioning: SELECT/INSERT/UPDATE/DELETE present;
 -- TRUNCATE/REFERENCES/TRIGGER must NOT appear for platform_user.
 
+\echo '--- Privileges spot-check: ALL product schemas (2026-12-10 fix) ---'
+-- The check above only covered the platform schema, which missed the
+-- websiteaudit failure where boot succeeded but every worker tick failed with
+-- SQLState 42501. This lists EVERY table in every schema where platform_user
+-- lacks any DML privilege — expect 0 rows after provisioning + first boot.
+SELECT n.nspname AS schema, c.relname AS table_name,
+       has_table_privilege('platform_user', c.oid, 'SELECT')  AS can_select,
+       has_table_privilege('platform_user', c.oid, 'INSERT')  AS can_insert,
+       has_table_privilege('platform_user', c.oid, 'UPDATE')  AS can_update,
+       has_table_privilege('platform_user', c.oid, 'DELETE')  AS can_delete
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind = 'r'
+  AND n.nspname IN ('platform','localboost','consulting','hospitality','websiteaudit','invoiceassistant')
+  AND NOT (has_table_privilege('platform_user', c.oid, 'SELECT')
+       AND has_table_privilege('platform_user', c.oid, 'INSERT')
+       AND has_table_privilege('platform_user', c.oid, 'UPDATE')
+       AND has_table_privilege('platform_user', c.oid, 'DELETE'))
+ORDER BY n.nspname, c.relname;
+-- Any rows here = the app will fail at runtime on those tables. Repair with
+-- tools/platform/sql/repair-platform-grants.sql (or redeploy: the per-schema
+-- grant migrations fix this automatically on boot).
+
 \echo '--- DDL guard: platform_user must NOT hold CREATE on any product schema ---'
 SELECT nspname AS schema, nspacl
 FROM pg_namespace

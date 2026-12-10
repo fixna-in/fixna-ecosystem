@@ -100,6 +100,17 @@ REVOKE TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA platform, localboos
 -- Future tables created by Flyway (running as fixna_user) automatically grant
 -- DML to platform_user. FOR ROLE fixna_user is essential: default privileges
 -- are bound to the role that CREATES the object, not the role altering them.
+--
+-- WARNING (2026-12-10 incident): this only works if Flyway connects as
+-- fixna_user (SPRING_FLYWAY_USER) AND this script ran before any table was
+-- created. If the app booted first, or Flyway ran as another creator role
+-- (e.g. postgres), tables created afterwards have NO grants and the app fails
+-- at runtime with "permission denied for table ..." (SQLState 42501) while
+-- boot still succeeds. Re-running this script AFTER the first Flyway boot
+-- repairs existing tables (lines 95-96); the per-schema grant migrations
+-- (platform V4, localboost V12, consulting V20, hospitality V5,
+-- websiteaudit V6, invoiceassistant V11) do the same automatically on boot.
+-- For an already-broken database, run repair-platform-grants.sql instead.
 ALTER DEFAULT PRIVILEGES FOR ROLE fixna_user IN SCHEMA platform, localboost, consulting, hospitality, websiteaudit, invoiceassistant
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO platform_user;
 ALTER DEFAULT PRIVILEGES FOR ROLE fixna_user IN SCHEMA platform, localboost, consulting, hospitality, websiteaudit, invoiceassistant

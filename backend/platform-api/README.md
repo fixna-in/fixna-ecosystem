@@ -24,6 +24,31 @@ Required env at runtime (never commit secrets):
 
 Provision the database/roles once with
 `tools/platform/sql/create-platform-database.sql` (see guide in that file).
+**Order matters:** provision *before* the first boot, and keep
+`SPRING_FLYWAY_USER=fixna_user` — see Troubleshooting.
+
+## Troubleshooting
+
+**`permission denied for table ...` (SQLState 42501) at runtime, e.g. the
+website-audit worker failing every tick on `website_audit_jobs`:**
+`platform_user` has schema `USAGE` but no table grants. Provisioning only
+grants tables that exist when it runs; later tables rely on
+`ALTER DEFAULT PRIVILEGES FOR ROLE fixna_user` matching the role Flyway
+actually connected as. If the DB was provisioned after the first boot, or
+Flyway ran as another creator (e.g. `postgres`), grants are missing on all
+six schemas while boot still succeeds. Fix without redeploying — run as
+`fixna_user` (or a superuser):
+
+```bash
+psql -U fixna_user -d platform_db -v ON_ERROR_STOP=1 \
+  -f tools/platform/sql/repair-platform-grants.sql
+```
+
+Redeploying the current image also repairs automatically (per-schema grant
+migrations: platform V4, localboost V12, consulting V20, hospitality V5,
+websiteaudit V6, invoiceassistant V11). Verify with
+`tools/platform/sql/validate-platform-database.sql` (expect 0 rows under
+“Privileges spot-check: ALL product schemas”).
 
 ## CI / image publishing
 

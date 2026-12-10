@@ -22,10 +22,13 @@ class DeploymentReadinessTest {
                     .toList();
             // Consulting-domain migrations only (V1-V9, V15, V19); the
             // website-audit/invoice/subscription slices from the standalone
-            // consulting-api now live in their own module schemas.
-            assertThat(versions).hasSizeGreaterThanOrEqualTo(11);
+            // consulting-api now live in their own module schemas. V20 is the
+            // platform_user DML-grant repair migration (2026-12-10, SQLState
+            // 42501) — platform-api only, pinned by PlatformUserGrantMigrationTest.
+            assertThat(versions).hasSizeGreaterThanOrEqualTo(12);
             assertThat(versions.getFirst()).startsWith("V1__");
-            assertThat(versions.getLast()).startsWith("V19__");
+            assertThat(versions).contains("V19__seed_fixna_user.sql");
+            assertThat(versions.getLast()).startsWith("V20__");
         }
     }
 
