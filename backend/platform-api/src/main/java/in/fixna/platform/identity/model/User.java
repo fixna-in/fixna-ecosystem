@@ -22,7 +22,7 @@ import lombok.Setter;
  * Shared platform identity row (platform schema). Passwords are only ever
  * stored as BCrypt hashes — see {@code AuthService}.
  */
-@Entity
+@Entity(name = "User")
 @Table(name = "users", schema = "platform")
 @Getter
 @Setter

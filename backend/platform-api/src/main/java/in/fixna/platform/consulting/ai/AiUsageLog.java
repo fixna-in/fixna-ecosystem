@@ -15,7 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
+@Entity(name = "AiUsageLog")
 @Table(name = "ai_usage_logs", schema = "consulting")
 @Getter
 @Setter

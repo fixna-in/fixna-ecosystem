@@ -6,6 +6,11 @@ Use this checklist when debugging auth, persistence, builds, or security in exis
 - **Entity scan coupling:** `Subscription` and `WebhookEvent` live under `in.fixna.platform.billing` with `@Entity`. Any service whose main application package is `in.fixna.platform` (such as `consulting-api` and `hospitality-api`) scans them into Hibernate, requiring `subscriptions` and `webhook_events` tables in Flyway (`consulting-api` `V17`/`V18`, `hospitality-api` `V2`/`V3`).
 - **Rate limiting is per-service:** `RateLimiter` and `RateLimitFilter` are copied per API rather than living in `fixna-platform-common`.
 
+## `platform-api` (consolidated monolith)
+- **JPA entity-name collisions (fixed 2026-12-10):** Each module ships its own `Tenant`/`User`/`TenantMembership`/`AuditLog`/`AiUsageLog`/`RefreshToken` entities, so `@Entity(name=…)` must be module-prefixed (consulting keeps the canonical name; others e.g. `HospitalityTenant`). Duplicate names crash boot during `EntityManagerFactory` init. Guarded by `EntityNameUniquenessTest` (Hibernate metadata build over all `@Entity` classes under `in.fixna.platform`; no DB needed). Note: prior "fix" commit `7521f0b` only deleted `*.java~` lock files — renames never landed until this fix.
+- **No full-context boot test:** `ApplicationContextLoadTest` was excluded during migration, so this class of boot failure shipped undetected. The metadata test above covers the entity-name failure mode only; a Testcontainers `@SpringBootTest` context test (profile `test`) is still recommended.
+- **Consulting `TenantMembership` schema:** `@Table` has no `schema=` (maps to the default/`public` schema, unlike every sibling entity). Changing it needs a Flyway migration + data move — not a code-only fix.
+
 ## `localboost-api`
 - **Duplicate `TenantContext` FQCN:** `backend/localboost-api/src/main/java/in/fixna/platform/common/tenant/TenantContext.java` duplicates the class in `fixna-platform-common`.
 - **Razorpay webhook blocked by auth:** `POST /api/v1/billing/webhooks/razorpay` is not listed in `SecurityConfig` `permitAll()` (nor skipped in `JwtAuthenticationFilter`).

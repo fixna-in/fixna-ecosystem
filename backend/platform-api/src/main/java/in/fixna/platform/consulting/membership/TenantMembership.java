@@ -18,7 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
+@Entity(name = "TenantMembership")
 @Table(
         name = "tenant_memberships",
         uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id", "user_id"}))

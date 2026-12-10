@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /** Tenant account boundary. Owns businesses, campaigns and all child records. */
-@Entity
+@Entity(name = "LocalboostTenant")
 @Table(name = "tenants", schema = "localboost")
 @Getter
 @Setter

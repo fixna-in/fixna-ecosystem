@@ -18,7 +18,7 @@ import lombok.Setter;
  * {@link PersistedAuditPublisher}; read by the platform admin viewer.
  * Metadata is stored as JSONB text â€” never secrets or tokens.
  */
-@Entity
+@Entity(name = "LocalboostAuditLog")
 @Table(name = "audit_logs", schema = "localboost")
 @Getter
 @Setter

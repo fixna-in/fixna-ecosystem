@@ -19,7 +19,7 @@ import lombok.Setter;
  * exclusively through {@code tenant_memberships}. Passwords are stored as
  * BCrypt hashes â€” never plaintext.
  */
-@Entity
+@Entity(name = "LocalboostUser")
 @Table(name = "users", schema = "localboost")
 @Getter
 @Setter

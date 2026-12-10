@@ -22,7 +22,7 @@ import lombok.Setter;
  * tenant scope is always resolved from the authenticated membership, never
  * from client-supplied parameters.
  */
-@Entity
+@Entity(name = "LocalboostTenantMembership")
 @Table(
         name = "tenant_memberships",
         schema = "localboost",

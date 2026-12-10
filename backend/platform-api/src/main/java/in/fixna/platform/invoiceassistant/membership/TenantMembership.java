@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
+@Entity(name = "InvoiceassistantTenantMembership")
 @Table(name = "tenant_memberships", schema = "invoiceassistant")
 @Getter
 @Setter

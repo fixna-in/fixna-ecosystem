@@ -16,7 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
+@Entity(name = "Tenant")
 @Table(name = "tenants", schema = "consulting")
 @Getter
 @Setter

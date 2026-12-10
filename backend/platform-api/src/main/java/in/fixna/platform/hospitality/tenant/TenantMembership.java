@@ -13,7 +13,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-@Entity
+@Entity(name = "HospitalityTenantMembership")
 @Table(name = "tenant_memberships", schema = "hospitality", uniqueConstraints = @UniqueConstraint(name = "uk_membership_tenant_user", columnNames = {"tenant_id", "user_id"}), indexes = {
         @Index(name = "idx_membership_user", columnList = "user_id"),
         @Index(name = "idx_membership_tenant", columnList = "tenant_id")

@@ -11,7 +11,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-@Entity
+@Entity(name = "WebsiteauditTenant")
 @Table(name = "tenants", schema = "websiteaudit")
 @Data
 @Builder
