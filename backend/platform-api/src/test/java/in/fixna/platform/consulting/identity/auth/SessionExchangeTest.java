@@ -2,6 +2,7 @@ package in.fixna.platform.consulting.identity.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -54,7 +55,9 @@ class SessionExchangeTest {
     }
 
     private void stubTokenIssue() {
-        when(jwt.issueAccess(any(UUID.class), any(UUID.class), any(String.class))).thenReturn("access-token");
+        // Staff exchange must mint a non-portal token: clientId is always null.
+        when(jwt.issueAccess(any(UUID.class), any(UUID.class), any(String.class), isNull()))
+                .thenReturn("access-token");
         when(jwt.issueRefresh(any(UUID.class), any(UUID.class))).thenReturn("refresh-token");
     }
 

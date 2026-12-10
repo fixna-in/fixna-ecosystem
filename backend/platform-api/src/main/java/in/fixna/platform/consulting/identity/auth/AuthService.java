@@ -120,7 +120,8 @@ public class AuthService {
             throw new FixnaException(
                     "INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
-        List<TenantMembership> owned = memberships.findByUserId(user.getId());
+        List<TenantMembership> owned =
+                new java.util.ArrayList<>(memberships.findByUserId(user.getId()));
         owned.sort((a, b) -> {
             boolean aAdmin = a.getRole() == Role.CONSULTANT_ADMIN;
             boolean bAdmin = b.getRole() == Role.CONSULTANT_ADMIN;
@@ -259,7 +260,8 @@ public class AuthService {
             return users.save(linked);
         });
 
-        List<TenantMembership> owned = memberships.findByUserId(user.getId());
+        List<TenantMembership> owned =
+                new java.util.ArrayList<>(memberships.findByUserId(user.getId()));
         TenantMembership selected;
         if (!owned.isEmpty()) {
             // Mirror login(): admin-first, then oldest membership.

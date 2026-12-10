@@ -122,7 +122,8 @@ public class AuthService {
         }
         // Never trust a client-supplied tenant: earliest membership wins,
         // preferring an OWNER grant so a fresh registrant lands in context.
-        java.util.List<TenantMembership> owned = memberships.findByUserId(user.getId());
+        java.util.List<TenantMembership> owned =
+                new java.util.ArrayList<>(memberships.findByUserId(user.getId()));
         owned.sort((a, b) -> {
             boolean aOwner = a.getRole() == MembershipRole.TENANT_OWNER;
             boolean bOwner = b.getRole() == MembershipRole.TENANT_OWNER;
@@ -213,7 +214,8 @@ public class AuthService {
             return users.save(linked);
         });
 
-        List<TenantMembership> owned = memberships.findByUserId(user.getId());
+        List<TenantMembership> owned =
+                new java.util.ArrayList<>(memberships.findByUserId(user.getId()));
         TenantMembership selected;
         if (!owned.isEmpty()) {
             // Mirror login(): earliest membership, OWNER preferred.

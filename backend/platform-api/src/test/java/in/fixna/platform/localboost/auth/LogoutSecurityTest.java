@@ -14,6 +14,8 @@ import in.fixna.platform.identity.session.FixnaSessionCookieService;
 import in.fixna.platform.identity.session.SessionAuthenticationFilter;
 import in.fixna.platform.identity.session.SessionProperties;
 import in.fixna.platform.identity.session.SessionService;
+import in.fixna.platform.identity.controller.CurrentUserResolver;
+import in.fixna.platform.identity.service.CentralSessionExchangeService;
 import in.fixna.platform.localboost.common.web.RateLimitFilter;
 import in.fixna.platform.localboost.common.web.RequestLoggingFilter;
 import in.fixna.platform.tenant.MembershipRole;
@@ -140,6 +142,10 @@ class LogoutSecurityTest {
         }
         @Bean JwtService identityJwtService() { return mock(JwtService.class); }
         @Bean MembershipLookup membershipLookup() { return mock(MembershipLookup.class); }
+        @Bean CentralSessionExchangeService centralSessionExchangeService() {
+            return mock(CentralSessionExchangeService.class);
+        }
+        @Bean CurrentUserResolver currentUserResolver() { return new CurrentUserResolver(); }
         @Bean
         JwtProperties jwtProperties() {
             return new JwtProperties("test-secret-that-is-long-enough-for-hs256-minimum-32bytes!!",
