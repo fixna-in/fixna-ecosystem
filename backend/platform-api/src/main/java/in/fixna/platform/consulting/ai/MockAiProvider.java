@@ -17,9 +17,13 @@ import in.fixna.platform.consulting.profile.ConsultingProfile;
 
 /**
  * Deterministic template provider for advisory suggestions.
- * No external API calls Ã¢â‚¬â€ safe for local development and tests.
+ * No external API calls — safe for local development and tests.
+ * <p>Not a Spring {@code @Component}: the single {@code AiProvider} bean is
+ * produced explicitly by {@link AiProviderConfig} as {@code consultingAiProvider}.
+ * Marking this class {@code @Component} as well created a second
+ * {@code AiProvider} bean and made {@link AiAssistantApplicationService}
+ * fail to boot with "expected single matching bean but found 2".
  */
-@Component
 public class MockAiProvider implements AiProvider {
 
     @Override

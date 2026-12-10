@@ -1,13 +1,16 @@
 package in.fixna.platform.consulting.billing;
 
+
 import java.math.BigDecimal;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
 import in.fixna.platform.billing.PaymentProvider;
 import in.fixna.platform.common.web.FixnaException;
 
+@Primary
 @Component
 public class ManualPaymentProvider implements PaymentProvider {
 
