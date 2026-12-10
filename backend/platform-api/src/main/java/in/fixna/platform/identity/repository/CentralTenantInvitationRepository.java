@@ -15,4 +15,7 @@ public interface CentralTenantInvitationRepository extends JpaRepository<Central
     List<CentralTenantInvitation> findByTenantId(UUID tenantId);
 
     List<CentralTenantInvitation> findByInvitedEmail(String invitedEmail);
+
+    List<CentralTenantInvitation> findByInvitedEmailAndProductIdAndInvitationStatus(
+            String invitedEmail, UUID productId, String invitationStatus);
 }

@@ -49,6 +49,23 @@ public class CentralProduct {
     @Column(nullable = false, length = 20)
     private String status;
 
+    // Discovery-safe display metadata (platform V6). Served by the public
+    // product-discovery endpoints; never carries tenant or user data.
+    @Column(length = 320)
+    private String tagline;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "status_note", length = 500)
+    private String statusNote;
+
+    @Column(name = "product_url", length = 512)
+    private String productUrl;
+
+    @Column(name = "sort_order", nullable = false)
+    private Integer sortOrder;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 

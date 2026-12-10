@@ -85,6 +85,10 @@ public class SecurityConfig {
                                 // Unauthenticated public surfaces
                                 "/api/v1/consulting/public/**",
                                 "/api/v1/contact",
+                                // Product discovery (registry display fields only;
+                                // the /{code}/access sub-resource stays authenticated)
+                                "/api/v1/platform/products",
+                                "/api/v1/platform/products/*",
                                 // Razorpay webhook: no JWT; signature-verified in controller.
                                 // Update the Razorpay dashboard webhook URL to this path.
                                 "/api/v1/localboost/billing/webhooks/**",

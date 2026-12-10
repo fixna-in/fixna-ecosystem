@@ -1,13 +1,29 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth-context';
 import { ThemeToggle } from '@fixna/design-system';
+import {
+  ProductAccessProvider,
+  ProductAccessRequiredBanner,
+  ProductAccessStatusBadge,
+  TenantSelector,
+} from '@fixna/product-ui';
+import { platformApiOrigin } from '@/lib/sso';
+import { API_BASE } from '@/lib/api-base';
 
 export default function Home() {
   const { user, logout } = useAuth();
+  // Hospitality's root Providers has no QueryClientProvider; the shared
+  // ProductAccessProvider uses React Query, so provide a local client here
+  // instead of changing the app-wide provider composition.
+  const [queryClient] = useState(() => new QueryClient());
 
   return (
+    <QueryClientProvider client={queryClient}>
+      <ProductAccessProvider apiOrigin={platformApiOrigin(API_BASE)} productCode="HOSPITALITY">
     <main className="min-h-screen flex flex-col">
       <header className="border-b border-border bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -45,6 +61,8 @@ export default function Home() {
                   </Link>
                 </>
               )}
+              <TenantSelector />
+              <ProductAccessStatusBadge />
               <ThemeToggle className="theme-toggle" label="Toggle color theme" />
             </nav>
           </div>
@@ -55,6 +73,9 @@ export default function Home() {
         <div className="max-w-3xl">
           <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-primary mb-4">
             Hospitality operations
+            <span className="ml-3 inline-flex items-center rounded-full border border-primary px-2 py-0.5 text-[0.65rem] font-semibold normal-case tracking-normal">
+              Planned — not yet generally available
+            </span>
           </p>
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground mb-6">
             Hospitality Management Made Simple
@@ -78,10 +99,11 @@ export default function Home() {
               Sign In
             </Link>
           </div>
+          <ProductAccessRequiredBanner productTitle="Fixna Hospitality" requestAccessHref="/request-access" />
         </div>
       </div>
 
-      <section className="border-t border-border bg-surface py-12">
+      <section id="features" className="border-t border-border bg-surface py-12">
         <div className="max-w-5xl mx-auto px-4">
           <h2 className="text-2xl font-semibold text-foreground mb-3">
             Built for front-desk and operations teams
@@ -124,5 +146,7 @@ export default function Home() {
         </div>
       </footer>
     </main>
+      </ProductAccessProvider>
+    </QueryClientProvider>
   );
 }

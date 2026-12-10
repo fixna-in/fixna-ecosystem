@@ -156,12 +156,78 @@ export class FixnaAuthClient {
   }
 
   /** Product-shell probe: dashboard vs onboarding vs invitation branching. */
+  /** Product-shell probe: dashboard vs onboarding vs invitation branching. */
   access(productCode: string, tenantId?: string): Promise<AccessProbe> {
     const qs = tenantId
       ? `?productCode=${encodeURIComponent(productCode)}&tenantId=${encodeURIComponent(tenantId)}`
       : `?productCode=${encodeURIComponent(productCode)}`;
     return this.request<AccessProbe>(`/api/v1/platform/access${qs}`);
   }
+
+  /** Public product directory summaries. */
+  listProducts(): Promise<Array<{
+    productCode: string;
+    productName: string;
+    tagline: string | null;
+    description: string | null;
+    statusNote: string | null;
+    productUrl: string | null;
+    status: string;
+    sortOrder: number;
+  }>> {
+    return this.request("/api/v1/platform/products");
+  }
+
+  /** Explicit product access state for the authenticated user. */
+  productAccess(productCode: string, tenantId?: string): Promise<{
+    productCode: string;
+    authenticated: boolean;
+    discoveryAccess: boolean;
+    accessState: string;
+    operationalAccess: boolean;
+    selectedTenantId: string | null;
+    eligibleTenants: Array<{
+      tenantId: string;
+      tenantCode: string;
+      tenantName: string;
+      roleCode: string | null;
+      permissions: string[];
+    }>;
+    permissions: string[];
+    pendingRequestId: string | null;
+    requiredAction: string;
+  }> {
+    const qs = tenantId ? `?tenantId=${encodeURIComponent(tenantId)}` : "";
+    return this.request(`/api/v1/platform/products/${encodeURIComponent(productCode)}/access${qs}`);
+  }
+
+  /** Submits a Request Assistance enquiry. */
+  submitAccessRequest(input: {
+    productCode: string;
+    tenantId?: string;
+    requestType: string;
+    organizationName?: string;
+    contactName: string;
+    contactEmail: string;
+    phone?: string;
+    message: string;
+    consent: boolean;
+    website?: string;
+  }): Promise<{
+    requestId: string;
+    productCode: string;
+    status: string;
+    requestType: string;
+    createdAt: string;
+    updatedAt: string;
+    message: string;
+  }> {
+    return this.request("/api/v1/platform/product-access-requests", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
 
 
   /** Creates a tenant + OWNER membership + entitlement in one transaction. */

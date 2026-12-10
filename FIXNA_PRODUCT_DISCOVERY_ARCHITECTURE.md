@@ -1,18 +1,28 @@
-# FIXNA_PRODUCT_DISCOVERY_ARCHITECTURE.md — Proposed Architecture & Phased Plan
+# FIXNA_PRODUCT_DISCOVERY_ARCHITECTURE.md — Architecture & Phased Plan (as implemented)
 
-> **Status:** Phase 2 *proposal* for review (companion to
-> `FIXNA_PRODUCT_DISCOVERY_AUDIT.md`, Phase 1). **No implementation started.**
-> §13 mapping: this file = deliverable 1 (finalised Phase 9);
-> authorization matrix in §7 = deliverable 5 (draft).
+> **Status:** Implemented (Phases 3–7). Companion documents:
+> `FIXNA_PRODUCT_DISCOVERY_AUDIT.md` (Phase 1),
+> `FIXNA_PRODUCT_LANDING_PAGE_STANDARD.md`,
+> `FIXNA_ACCESS_AWARE_NAVIGATION.md`,
+> `FIXNA_PRODUCT_ACCESS_REQUEST_WORKFLOW.md`,
+> `FIXNA_PRODUCT_AUTHORIZATION_MATRIX.md`,
+> `FIXNA_PRODUCT_ONBOARDING_UX.md`,
+> `FIXNA_PRODUCT_FRONTEND_MIGRATION_REPORT.md`,
+> `FIXNA_PRODUCT_DISCOVERY_TEST_REPORT.md`.
 >
-> **Entry gates (must pass before Phase 3 code):**
-> 1. Central-SSO working-tree workstream reviewed, tested
->    (`npm run test:platform-api`; per-app `build`/`typecheck`/`test` per CI),
->    and committed. It touches `SecurityConfig`, session filters, `.env.example`
->    files and all six `package.json` files — stacking landing work on
->    uncommitted auth code is the programme's biggest risk.
-> 2. Baseline green run recorded (same commands) on the committed tree.
-> 3. Decisions D1–D5 (§2) approved by owner.
+> **Implementation notes (deviations from the Phase 2 proposal):**
+> - D1/D3 transitional rule applied as recommended: central access state
+>   drives discovery UI + tenant selector; module sessions and module APIs
+>   are unchanged. No central↔module tenant bridge was built.
+> - Shared package shipped as `packages/fixna-product-ui`
+>   (`ProductAccessProvider`, `TenantSelector`, `ProductAccessStatusBadge`,
+>   `ProductAccessRequiredBanner`, `RequestAssistanceForm`, `filterNavigation`).
+> - Hospitality homepage/request-access provide a local `QueryClientProvider`
+>   because that app's root `Providers` has none.
+> - Website Audit / Invoice Assistant were **not** migrated in this increment
+>   (fast-follow; see migration report).
+> - No automated E2E/browser run and no server-side route-guard change in
+>   this increment (see test report limitations).
 
 ## 1. Principles
 
