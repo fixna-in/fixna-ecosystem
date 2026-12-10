@@ -8,6 +8,12 @@ import in.fixna.platform.common.web.*;
 import in.fixna.platform.identity.auth.JwtAuthenticationFilter;
 import in.fixna.platform.identity.auth.JwtProperties;
 import in.fixna.platform.identity.auth.JwtService;
+import in.fixna.platform.common.config.CorsProperties;
+import in.fixna.platform.identity.session.CookieCsrfFilter;
+import in.fixna.platform.identity.session.FixnaSessionCookieService;
+import in.fixna.platform.identity.session.SessionAuthenticationFilter;
+import in.fixna.platform.identity.session.SessionProperties;
+import in.fixna.platform.identity.session.SessionService;
 import in.fixna.platform.localboost.common.web.RateLimitFilter;
 import in.fixna.platform.localboost.common.web.RequestLoggingFilter;
 import in.fixna.platform.tenant.MembershipRole;
@@ -123,7 +129,10 @@ class LogoutSecurityTest {
     @Import({SecurityConfig.class, AuthController.class, JwtAuthenticationFilter.class,
             RequestIdFilter.class, RequestLoggingFilter.class, SecurityHeadersFilter.class,
             RateLimitFilter.class, ApiAuthenticationEntryPoint.class, ApiAccessDeniedHandler.class,
-            LocalBoostTenantTokenAuthenticator.class})
+            LocalBoostTenantTokenAuthenticator.class,
+            // Central SSO filters required by the shared SecurityConfig since
+            // the central-session work (no cookie in these tests → inert).
+            SessionAuthenticationFilter.class, CookieCsrfFilter.class})
     static class TestConfig {
         @Bean AuthService authService() { return mock(AuthService.class); }
         @Bean in.fixna.platform.localboost.auth.JwtService jwtService() {
@@ -138,6 +147,18 @@ class LogoutSecurityTest {
         }
         @Bean org.springframework.security.crypto.password.PasswordEncoder passwordEncoder() {
             return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+        }
+        @Bean SessionService sessionService() { return mock(SessionService.class); }
+        @Bean FixnaSessionCookieService fixnaSessionCookieService() {
+            // Inline instance: SecurityConfig's @EnableConfigurationProperties
+            // already registers the binder SessionProperties bean.
+            return new FixnaSessionCookieService(new SessionProperties(
+                    "FIXNA_SESSION", ".fixna.in", true, true, "Lax",
+                    java.time.Duration.ofMinutes(30), java.time.Duration.ofHours(24), 10,
+                    java.time.Duration.ofMinutes(15)));
+        }
+        @Bean CorsProperties corsProperties() {
+            return new CorsProperties(java.util.List.of("https://fixna.in"));
         }
     }
 }

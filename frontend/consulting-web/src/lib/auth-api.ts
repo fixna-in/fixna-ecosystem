@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiClient, setAccessToken } from "./api-client";
+import { globalLogout } from "./sso";
 
 export const AuthResponseSchema = z.object({
   accessToken: z.string(),
@@ -69,6 +70,9 @@ export async function refreshSession(): Promise<AuthResponse> {
 
 export async function logout(): Promise<void> {
   try {
+    // Global logout: revoke the central FIXNA_SESSION server-side first so
+    // every Fixna product rejects it, then end the module session.
+    await globalLogout(apiClient.defaults.baseURL ?? "");
     await apiClient.post("/auth/logout");
   } finally {
     setAccessToken(null);

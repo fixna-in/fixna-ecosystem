@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { watchAuthState } from '@fixna/auth-client';
 import { API_BASE } from './api-base';
+import { globalLogout } from './sso';
 
 interface User {
   id: string;
@@ -67,6 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     fetchUser();
+    // Global logout in any Fixna tab drops this tab's identity immediately
+    // (server-side revocation already rejects the next API call).
+    return watchAuthState(() => {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      setUser(null);
+    });
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -102,6 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    // Global logout: revoke the central FIXNA_SESSION server-side first so
+    // every Fixna product rejects it, then clear module credentials.
+    await globalLogout(API_BASE);
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     setUser(null);

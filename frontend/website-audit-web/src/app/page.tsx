@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Audit, AuditJob, getJob, listAudits, submitJob, terminal } from '@/lib/website-audit-api';
 import { ThemeToggle } from '@fixna/design-system';
+import { API_BASE } from '@/lib/api-client';
+import { globalLogout } from '@/lib/sso';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -68,7 +70,10 @@ export default function Dashboard() {
     }
   };
 
-  const signOut = () => {
+  const signOut = async () => {
+    // Global logout: revoke the central FIXNA_SESSION server-side first so
+    // every Fixna product rejects it, then clear module credentials.
+    await globalLogout(API_BASE);
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     router.replace('/login');

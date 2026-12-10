@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient, validateSignUp, hasErrors } from "@/lib/auth-client";
 import type { SignUpInput } from "@/lib/auth-contract";
+import { sanitizeReturnTo } from "@fixna/auth-client/return-to";
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; form?: string }>({});
 
@@ -29,8 +32,12 @@ export default function SignupPage() {
       }
       const result = await authClient.signUp(input);
       if (result.ok) {
-        router.push("/");
-        router.refresh();
+        if (returnTo !== "/") {
+          window.location.assign(returnTo);
+        } else {
+          router.push("/");
+          router.refresh();
+        }
       } else {
         setErrors((result.errors ?? {}) as { name?: string; email?: string; password?: string; form?: string });
       }
@@ -70,6 +77,11 @@ export default function SignupPage() {
               void authClient.signInWithGoogle().then((res: any) => {
                 if (!res.ok) {
                   setErrors((prev) => ({ ...prev, form: res.message }));
+                } else if (returnTo !== "/") {
+                  window.location.assign(returnTo);
+                } else {
+                  router.push("/");
+                  router.refresh();
                 }
               });
             }}
@@ -102,11 +114,19 @@ export default function SignupPage() {
             {errors.form && <p className="form-error">{errors.form}</p>}
             <p className="auth-switch">
               Already have an account?{" "}
-              <Link href="/login" className="text-link">Login</Link>
+              <Link href={returnTo !== "/" ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"} className="text-link">Login</Link>
             </p>
           </form>
         </div>
       </main>
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={null}>
+      <SignupForm />
+    </Suspense>
   );
 }

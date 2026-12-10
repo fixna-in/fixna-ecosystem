@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient, validateSignIn, hasErrors } from "@/lib/auth-client";
 import type { SignInInput } from "@/lib/auth-contract";
+// Client-side mirror of the server allowlist; backend re-validates.
+import { sanitizeReturnTo } from "@fixna/auth-client/return-to";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
 
@@ -28,8 +32,14 @@ export default function LoginPage() {
       }
       const result = await authClient.signIn(input);
       if (result.ok) {
-        router.push("/");
-        router.refresh();
+        // returnTo was validated client-side and is re-validated server-side
+        // (platform-api ReturnToValidator) before the session is minted.
+        if (returnTo !== "/") {
+          window.location.assign(returnTo);
+        } else {
+          router.push("/");
+          router.refresh();
+        }
       } else {
         setErrors((result.errors ?? {}) as { email?: string; password?: string; form?: string });
       }
@@ -69,6 +79,11 @@ export default function LoginPage() {
               void authClient.signInWithGoogle().then((res: any) => {
                 if (!res.ok) {
                   setErrors((prev) => ({ ...prev, form: res.message }));
+                } else if (returnTo !== "/") {
+                  window.location.assign(returnTo);
+                } else {
+                  router.push("/");
+                  router.refresh();
                 }
               });
             }}
@@ -96,11 +111,19 @@ export default function LoginPage() {
             {errors.form && <p className="form-error">{errors.form}</p>}
             <p className="auth-switch">
               Don't have an account?{" "}
-              <Link href="/signup" className="text-link">Sign Up</Link>
+              <Link href={returnTo !== "/" ? `/signup?returnTo=${encodeURIComponent(returnTo)}` : "/signup"} className="text-link">Sign Up</Link>
             </p>
           </form>
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

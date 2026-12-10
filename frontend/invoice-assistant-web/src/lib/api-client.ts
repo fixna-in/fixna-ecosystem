@@ -18,6 +18,10 @@ export const API_BASE = resolveApiBase();
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
+  // Send the central FIXNA_SESSION cookie (SSO) alongside any module Bearer
+  // token. Bearer still wins server-side; the cookie authenticates when no
+  // Bearer token is present (cross-product sessions).
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
 

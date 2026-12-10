@@ -17,6 +17,9 @@ import in.fixna.platform.common.web.RequestIdFilter;
 import in.fixna.platform.common.web.SecurityHeadersFilter;
 import in.fixna.platform.identity.auth.JwtAuthenticationFilter;
 import in.fixna.platform.identity.auth.JwtProperties;
+import in.fixna.platform.identity.session.CookieCsrfFilter;
+import in.fixna.platform.identity.session.SessionAuthenticationFilter;
+import in.fixna.platform.identity.session.SessionProperties;
 
 /**
  * The single security filter chain for the consolidated platform-api.
@@ -28,7 +31,7 @@ import in.fixna.platform.identity.auth.JwtProperties;
  * tenant/RBAC rules — authentication here never implies product access.
  */
 @Configuration
-@EnableConfigurationProperties({JwtProperties.class})
+@EnableConfigurationProperties({JwtProperties.class, SessionProperties.class})
 public class SecurityConfig {
 
     @Bean
@@ -37,6 +40,8 @@ public class SecurityConfig {
             RequestIdFilter requestIdFilter,
             SecurityHeadersFilter securityHeadersFilter,
             JwtAuthenticationFilter jwtFilter,
+            SessionAuthenticationFilter sessionFilter,
+            CookieCsrfFilter csrfFilter,
             ApiAuthenticationEntryPoint entryPoint,
             ApiAccessDeniedHandler deniedHandler) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
@@ -47,11 +52,19 @@ public class SecurityConfig {
                 .addFilterBefore(requestIdFilter, SecurityContextHolderFilter.class)
                 .addFilterBefore(securityHeadersFilter, RequestIdFilter.class)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                // Central cookie SSO: consulted only when no Bearer token
+                // authenticated (Bearer always wins — existing clients keep
+                // working). CSRF Origin check then guards cookie mutations.
+                .addFilterAfter(sessionFilter, JwtAuthenticationFilter.class)
+                .addFilterAfter(csrfFilter, SessionAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 // Shared platform identity (corporate site)
                                 "/api/v1/platform/auth/signup",
                                 "/api/v1/platform/auth/platform/login",
+                                // Central SSO entry points (session-minting)
+                                "/api/v1/platform/auth/login",
+                                "/api/v1/platform/auth/google",
                                 // Per-module public auth surface (register/login/refresh)
                                 "/api/v1/localboost/auth/register",
                                 "/api/v1/localboost/auth/login",

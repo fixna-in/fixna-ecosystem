@@ -53,7 +53,10 @@ export function toApiError(error: unknown): ApiError {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  withCredentials: false,
+  // Send the central FIXNA_SESSION cookie (SSO) alongside any module Bearer
+  // token. Bearer still wins server-side; the cookie authenticates when no
+  // Bearer token is present (cross-product sessions).
+  withCredentials: true,
   timeout: 15000,
   headers: { "Content-Type": "application/json" },
 });

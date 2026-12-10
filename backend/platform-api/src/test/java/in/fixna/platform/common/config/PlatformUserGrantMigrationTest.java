@@ -30,7 +30,9 @@ class PlatformUserGrantMigrationTest {
     private static final Map<String, String> EXPECTED_GRANT_MIGRATIONS = new LinkedHashMap<>();
 
     static {
-        EXPECTED_GRANT_MIGRATIONS.put("platform", "V4__grant_platform_user_dml.sql");
+        // platform V5 (central identity) re-asserts grants for its new tables;
+        // the V4 baseline file remains applied on existing databases.
+        EXPECTED_GRANT_MIGRATIONS.put("platform", "V5__central_identity_sessions_tenancy.sql");
         EXPECTED_GRANT_MIGRATIONS.put("localboost", "V12__grant_platform_user_dml.sql");
         EXPECTED_GRANT_MIGRATIONS.put("consulting", "V20__grant_platform_user_dml.sql");
         EXPECTED_GRANT_MIGRATIONS.put("hospitality", "V5__grant_platform_user_dml.sql");

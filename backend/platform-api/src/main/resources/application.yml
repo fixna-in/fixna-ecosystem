@@ -97,6 +97,24 @@ fixna:
     hsts-enabled: ${FIXNA_HSTS_ENABLED:false}
     rate-limit:
       per-ip-per-minute: ${FIXNA_RATE_LIMIT_PER_IP_PER_MINUTE:100}
+    # Central server-side SSO session (FIXNA_SESSION cookie). Production:
+    # AUTH_SESSION_COOKIE_DOMAIN=.fixna.in + SECURE=true. Local profile
+    # overrides domain/secure for localhost development.
+    session:
+      cookie-name: ${AUTH_SESSION_COOKIE_NAME:FIXNA_SESSION}
+      cookie-domain: ${AUTH_SESSION_COOKIE_DOMAIN:}
+      cookie-secure: ${AUTH_SESSION_COOKIE_SECURE:true}
+      cookie-http-only: ${AUTH_SESSION_COOKIE_HTTP_ONLY:true}
+      cookie-same-site: ${AUTH_SESSION_COOKIE_SAME_SITE:Lax}
+      idle-timeout: ${AUTH_SESSION_IDLE_TIMEOUT_MINUTES:30m}
+      absolute-timeout: ${AUTH_SESSION_ABSOLUTE_TIMEOUT_HOURS:24h}
+      max-concurrent-sessions: ${AUTH_SESSION_MAX_CONCURRENT:10}
+      cleanup-interval: ${AUTH_SESSION_CLEANUP_INTERVAL:15m}
+      enforce-origin-check: ${AUTH_SESSION_ENFORCE_ORIGIN_CHECK:true}
+  google:
+    # Existing Google OAuth application client id (no new app). The frontends
+    # obtain ID tokens; platform-api verifies them against Google JWKS.
+    client-id: ${FIXNA_GOOGLE_CLIENT_ID:${GOOGLE_CLIENT_ID:}}
   # Razorpay (LocalBoost billing). Canonical keys are fixna.razorpay.*;
   # the razorpay.* aliases below exist because RazorpayPaymentProvider
   # binds ${razorpay.*} directly — both prefixes must stay in sync.

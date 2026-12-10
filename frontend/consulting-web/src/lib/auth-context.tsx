@@ -18,6 +18,7 @@ import {
   type RegisterInput,
 } from "@/lib/auth-api";
 import { setAccessToken } from "@/lib/api-client";
+import { watchAuthState } from "@fixna/auth-client";
 
 type AuthState = {
   session: AuthResponse | null;
@@ -56,8 +57,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => {
         if (!cancelled) setInitialized(true);
       });
+    const unwatch = watchAuthState(() => {
+      // Global logout from another Fixna tab: drop cached identity now;
+      // the server already rejects the revoked session.
+      setAccessToken(null);
+      setSession(null);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem("fixna.consulting.refreshToken");
+      }
+    });
     return () => {
       cancelled = true;
+      unwatch();
     };
   }, []);
 
