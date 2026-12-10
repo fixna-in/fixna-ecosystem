@@ -26,7 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/platform-connections")
-@Tag(name = "platform-connections", description = "Per-tenant advertising platform connections")
+@Tag(name = "localboost")
 public class PlatformConnectionController {
 
     private final PlatformConnectionService connectionService;

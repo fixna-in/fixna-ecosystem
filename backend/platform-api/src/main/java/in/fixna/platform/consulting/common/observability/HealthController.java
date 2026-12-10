@@ -1,4 +1,5 @@
 package in.fixna.platform.consulting.common.observability;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.Operation;
 
 @RestController("consultingHealthController")
 @RequestMapping("/api/v1/consulting/health")
+@Tag(name = "consulting")
 public class HealthController {
 
     private final PlatformHealthService platformHealthService;

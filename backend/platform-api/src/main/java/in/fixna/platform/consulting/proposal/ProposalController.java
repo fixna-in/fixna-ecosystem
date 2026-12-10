@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting")
-@Tag(name = "proposals", description = "Client proposals and approval lifecycle")
+@Tag(name = "consulting")
 public class ProposalController {
 
     private final ProposalApplicationService proposalService;

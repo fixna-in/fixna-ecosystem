@@ -1,4 +1,5 @@
 package in.fixna.platform.identity.controller;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.UUID;
 
@@ -31,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/platform/product-access-requests")
 @RequiredArgsConstructor
+@Tag(name = "platform")
 public class ProductAccessRequestController {
 
     private final ProductAccessRequestService service;

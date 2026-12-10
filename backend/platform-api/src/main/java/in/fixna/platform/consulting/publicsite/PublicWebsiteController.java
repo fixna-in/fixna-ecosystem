@@ -13,7 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting/public/sites")
-@Tag(name = "public-website", description = "Unauthenticated public marketing sites")
+@Tag(name = "consulting")
 public class PublicWebsiteController {
 
     private final PublicWebsiteService publicWebsiteService;

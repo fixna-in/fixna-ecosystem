@@ -1,4 +1,5 @@
 package in.fixna.platform.identity.controller;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -35,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/platform/auth")
 @RequiredArgsConstructor
+@Tag(name = "platform")
 public class AuthController {
 
     private final AuthService authService;

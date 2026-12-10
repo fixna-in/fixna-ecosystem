@@ -29,7 +29,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * (tenant scope from JWT); item routes are tenant-scoped by id alone.
  */
 @RestController
-@Tag(name = "leads", description = "Lead capture, funnel and pagination")
+@RequestMapping("/api/v1/localboost")
+@Tag(name = "localboost")
 public class LeadController {
 
     private final LeadService leadService;
@@ -39,14 +40,14 @@ public class LeadController {
     }
 
     @Operation(summary = "Capture a lead for a business (write roles)")
-    @PostMapping("/api/v1/localboost/businesses/{businessId}/leads")
+    @PostMapping("/businesses/{businessId}/leads")
     public ResponseEntity<LeadResponse> create(
             @PathVariable UUID businessId, @Valid @RequestBody LeadRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(leadService.create(businessId, request));
     }
 
     @Operation(summary = "List leads (tenant-scoped, paginated, filterable)")
-    @GetMapping("/api/v1/localboost/leads")
+    @GetMapping("/leads")
     public ResponseEntity<LeadPageResponse> list(
             @RequestParam(required = false) UUID businessId,
             @RequestParam(required = false) UUID campaignId,
@@ -57,20 +58,20 @@ public class LeadController {
     }
 
     @Operation(summary = "Get lead by id (tenant-scoped)")
-    @GetMapping("/api/v1/localboost/leads/{id}")
+    @GetMapping("/leads/{id}")
     public ResponseEntity<LeadResponse> get(@PathVariable UUID id) {
         return ResponseEntity.ok(leadService.get(id));
     }
 
     @Operation(summary = "Advance lead funnel status (write roles)")
-    @PatchMapping("/api/v1/localboost/leads/{id}/status")
+    @PatchMapping("/leads/{id}/status")
     public ResponseEntity<LeadResponse> updateStatus(
             @PathVariable UUID id, @Valid @RequestBody LeadStatusRequest request) {
         return ResponseEntity.ok(leadService.updateStatus(id, request));
     }
 
     @Operation(summary = "Delete lead (write roles)")
-    @DeleteMapping("/api/v1/localboost/leads/{id}")
+    @DeleteMapping("/leads/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         leadService.delete(id);
         return ResponseEntity.noContent().build();

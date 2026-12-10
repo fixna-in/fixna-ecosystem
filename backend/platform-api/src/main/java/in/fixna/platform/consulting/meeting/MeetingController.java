@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting/meetings")
-@Tag(name = "meetings", description = "Meetings and calendar scheduling")
+@Tag(name = "consulting")
 public class MeetingController {
 
     private final MeetingApplicationService meetingService;

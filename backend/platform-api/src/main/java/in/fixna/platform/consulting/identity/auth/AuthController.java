@@ -30,7 +30,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 // Consulting auth is served under /api/v1/consulting/auth/* (identical
 // request/response contracts). See API_COMPATIBILITY_REPORT.md.
 @RequestMapping("/api/v1/consulting/auth")
-@Tag(name = "auth", description = "Registration, login, refresh and logout")
+@Tag(name = "consulting")
 public class AuthController {
 
     private final AuthService authService;

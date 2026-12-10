@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 /** Geo targeting endpoints nested under a campaign (US-007/US-008). */
 @RestController
 @RequestMapping("/api/v1/localboost/campaigns/{campaignId}/geo-targets")
-@Tag(name = "geo-targets", description = "Tenant-scoped geo targeting for a campaign")
+@Tag(name = "localboost")
 public class GeoTargetController {
 
     private final GeoTargetService geoTargetService;

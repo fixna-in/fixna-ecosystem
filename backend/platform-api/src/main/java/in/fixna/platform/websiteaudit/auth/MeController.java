@@ -1,4 +1,5 @@
 package in.fixna.platform.websiteaudit.auth;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.UUID;
 
@@ -17,6 +18,7 @@ import io.swagger.v3.oas.annotations.Operation;
 /** Current authenticated user profile. */
 @RestController
 @RequestMapping("/api/v1/website-audit")
+@Tag(name = "website-audit")
 public class MeController {
 
     public record MeResponse(UUID id, String email, String firstName, String lastName) {}

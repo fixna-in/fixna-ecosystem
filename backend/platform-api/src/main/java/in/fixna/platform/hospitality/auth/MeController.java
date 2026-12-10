@@ -21,7 +21,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * Current-user profile for the authenticated session. Identity is resolved
  * only from the JWT-derived {@link TenantContext} â€” never from client input.
  */
-@Tag(name = "Authentication")
+@Tag(name = "hospitality")
 @RestController
 @RequestMapping("/api/v1/hospitality/me")
 public class MeController {

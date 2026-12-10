@@ -20,7 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 /** Controller for polling invoice document extraction job status. */
 @RestController
 @RequestMapping("/api/v1/invoice-assistant")
-@Tag(name = "invoice-jobs", description = "Async extraction job polling")
+@Tag(name = "invoice-assistant")
 public class InvoiceDocumentJobController {
 
     private final InvoiceDocumentJobRepository jobRepository;

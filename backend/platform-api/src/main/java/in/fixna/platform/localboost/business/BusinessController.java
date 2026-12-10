@@ -30,7 +30,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/businesses")
-@Tag(name = "businesses", description = "Tenant-scoped businesses and locations")
+@Tag(name = "localboost")
 public class BusinessController {
 
     private final BusinessService businessService;

@@ -24,7 +24,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting/ai")
-@Tag(name = "ai", description = "Advisory AI suggestions for consulting workflows")
+@Tag(name = "consulting")
 public class AiAssistantController {
 
     private final AiAssistantApplicationService aiAssistant;

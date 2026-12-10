@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/admin")
-@Tag(name = "admin", description = "Platform administration (INTERNAL only)")
+@Tag(name = "localboost")
 public class AdminController {
 
     private final AdminService adminService;

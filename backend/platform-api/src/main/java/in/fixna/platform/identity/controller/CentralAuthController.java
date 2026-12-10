@@ -1,4 +1,5 @@
 package in.fixna.platform.identity.controller;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -52,6 +53,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/platform/auth")
 @RequiredArgsConstructor
+@Tag(name = "platform")
 public class CentralAuthController {
 
     private final AuthService authService;

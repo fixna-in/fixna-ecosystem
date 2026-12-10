@@ -23,7 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/ai")
-@Tag(name = "ai", description = "Advisory AI recommendations with usage tracking")
+@Tag(name = "localboost")
 public class AiController {
 
     private final AiRecommendationService recommendationService;

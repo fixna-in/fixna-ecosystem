@@ -32,7 +32,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/auth")
-@Tag(name = "auth", description = "Registration, login, refresh and logout")
+@Tag(name = "localboost")
 public class AuthController {
 
     private final AuthService authService;

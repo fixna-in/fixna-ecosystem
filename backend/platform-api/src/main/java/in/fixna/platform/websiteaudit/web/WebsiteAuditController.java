@@ -29,7 +29,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/website-audit")
-@Tag(name = "website-audits", description = "Deterministic website audits with advisory AI fixes")
+@Tag(name = "website-audit")
 public class WebsiteAuditController {
 
     private final WebsiteAuditApplicationService auditService;

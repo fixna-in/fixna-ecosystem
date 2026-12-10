@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/analytics")
-@Tag(name = "analytics", description = "Dashboard, campaign metrics and demo seeding")
+@Tag(name = "localboost")
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;

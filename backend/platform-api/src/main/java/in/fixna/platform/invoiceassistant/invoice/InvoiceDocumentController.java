@@ -39,7 +39,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/v1/invoice-assistant")
-@Tag(name = "invoice-documents", description = "Private PDF intake with provenance-backed extraction")
+@Tag(name = "invoice-assistant")
 public class InvoiceDocumentController {
 
     private final InvoiceDocumentService documentService;

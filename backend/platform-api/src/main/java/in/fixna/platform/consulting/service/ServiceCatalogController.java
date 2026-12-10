@@ -23,7 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting/services")
-@Tag(name = "services", description = "Consulting service catalog")
+@Tag(name = "consulting")
 public class ServiceCatalogController {
 
     private final ServiceCatalogApplicationService serviceCatalog;

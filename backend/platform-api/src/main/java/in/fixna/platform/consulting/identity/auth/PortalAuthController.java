@@ -16,7 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting/portal/auth")
-@Tag(name = "portal-auth", description = "Client portal login")
+@Tag(name = "consulting")
 public class PortalAuthController {
 
     private final AuthService authService;

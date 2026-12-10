@@ -1,4 +1,5 @@
 package in.fixna.platform.identity.controller;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/platform/products")
 @RequiredArgsConstructor
+@Tag(name = "platform")
 public class ProductDiscoveryController {
 
     private final ProductDiscoveryService discovery;

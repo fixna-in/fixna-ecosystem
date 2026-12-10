@@ -22,7 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting/portal")
-@Tag(name = "portal", description = "Client portal read APIs")
+@Tag(name = "consulting")
 public class PortalController {
 
     private final PortalApplicationService portalService;

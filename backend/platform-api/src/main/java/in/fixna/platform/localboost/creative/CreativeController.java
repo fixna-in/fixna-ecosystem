@@ -29,7 +29,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/campaigns/{campaignId}/creatives")
-@Tag(name = "creatives", description = "Tenant + campaign-scoped creative drafts (US-011)")
+@Tag(name = "localboost")
 public class CreativeController {
 
     private final CreativeService creativeService;

@@ -1,4 +1,5 @@
 package in.fixna.platform.common.observability;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/health")
+@Tag(name = "platform")
 public class HealthController {
 
     public record HealthResponse(String status, String service, String version) {}

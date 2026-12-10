@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/billing/webhooks")
-@Tag(name = "billing-webhooks", description = "Razorpay webhook endpoints")
+@Tag(name = "localboost")
 public class RazorpayWebhookController {
 
     private static final Logger LOG = LoggerFactory.getLogger(RazorpayWebhookController.class);

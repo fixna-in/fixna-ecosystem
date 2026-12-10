@@ -24,7 +24,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting/testimonials")
-@Tag(name = "testimonials", description = "Tenant-scoped website testimonials")
+@Tag(name = "consulting")
 public class TestimonialController {
 
     private final TestimonialApplicationService testimonialService;

@@ -29,7 +29,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/consulting")
-@Tag(name = "invoices", description = "Client invoicing and payment recording")
+@Tag(name = "consulting")
 public class InvoiceController {
 
     private final InvoiceApplicationService invoiceService;

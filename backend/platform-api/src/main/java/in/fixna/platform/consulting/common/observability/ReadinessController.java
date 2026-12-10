@@ -1,4 +1,5 @@
 package in.fixna.platform.consulting.common.observability;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.time.OffsetDateTime;
 import java.util.Map;
@@ -16,6 +17,7 @@ import io.swagger.v3.oas.annotations.Operation;
 // common.observability.HealthController; module detail under /consulting.
 @RestController("consultingReadinessController")
 @RequestMapping("/api/v1/consulting/health")
+@Tag(name = "consulting")
 public class ReadinessController {
 
     private final RunnableIsReady isReady;

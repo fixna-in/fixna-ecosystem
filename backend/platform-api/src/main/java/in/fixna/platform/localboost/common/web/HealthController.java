@@ -1,4 +1,5 @@
 package in.fixna.platform.localboost.common.web;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
  */
 @RestController
 @RequestMapping("/api/v1/localboost/health")
+@Tag(name = "localboost")
 public class HealthController {
 
     private final PlatformHealthService platformHealthService;

@@ -1,4 +1,5 @@
 package in.fixna.platform.contact.controller;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import in.fixna.platform.contact.model.ContactMessage;
 import in.fixna.platform.contact.service.ContactService;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/contact")
 @RequiredArgsConstructor
+@Tag(name = "platform")
 public class ContactController {
 
     private final ContactService contactService;

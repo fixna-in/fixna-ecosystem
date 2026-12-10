@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 /** Audience endpoints nested under a campaign (US-008). */
 @RestController
 @RequestMapping("/api/v1/localboost/campaigns/{campaignId}/audiences")
-@Tag(name = "audiences", description = "Tenant-scoped audience definitions for a campaign")
+@Tag(name = "localboost")
 public class AudienceController {
 
     private final AudienceService audienceService;
