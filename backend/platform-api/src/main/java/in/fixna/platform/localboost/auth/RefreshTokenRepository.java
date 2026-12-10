@@ -14,7 +14,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     Optional<RefreshToken> findByTokenHashAndRevokedFalse(String tokenHash);
 
     @Modifying
-    @Query("update RefreshToken r set r.revoked = true where r.userId = :userId and r.revoked = false")
+    @Query("update LocalboostRefreshToken r set r.revoked = true where r.userId = :userId and r.revoked = false")
     int revokeAllForUser(@Param("userId") UUID userId);
 
     int deleteByExpiresAtBefore(OffsetDateTime cutoff);

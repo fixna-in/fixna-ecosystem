@@ -20,16 +20,16 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
     @Modifying
     @Transactional
-    @Query("UPDATE RefreshToken rt SET rt.revoked = true WHERE rt.tokenHash = :tokenHash")
+    @Query("UPDATE InvoiceassistantRefreshToken rt SET rt.revoked = true WHERE rt.tokenHash = :tokenHash")
     int revokeByTokenHash(String tokenHash);
 
     @Modifying
     @Transactional
-    @Query("UPDATE RefreshToken rt SET rt.revoked = true WHERE rt.userId = :userId")
+    @Query("UPDATE InvoiceassistantRefreshToken rt SET rt.revoked = true WHERE rt.userId = :userId")
     int revokeAllByUserId(UUID userId);
 
     @Modifying
     @Transactional
-    @Query("DELETE FROM RefreshToken rt WHERE rt.expiresAt < :now")
+    @Query("DELETE FROM InvoiceassistantRefreshToken rt WHERE rt.expiresAt < :now")
     int deleteExpired(OffsetDateTime now);
 }

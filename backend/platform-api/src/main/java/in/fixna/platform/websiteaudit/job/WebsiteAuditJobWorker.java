@@ -68,9 +68,16 @@ public class WebsiteAuditJobWorker implements SchedulingConfigurer {
     /** Crash recovery: requeue RUNNING jobs whose lease expired, on startup. */
     @EventListener(ApplicationReadyEvent.class)
     public void recoverOnStartup() {
-        int requeued = persistence.requeueExpired();
-        if (requeued > 0) {
-            LOG.info("operation=audit_worker_recovery status=requeued count={}", requeued);
+        try {
+            int requeued = persistence.requeueExpired();
+            if (requeued > 0) {
+                LOG.info("operation=audit_worker_recovery status=requeued count={}", requeued);
+            }
+        } catch (RuntimeException e) {
+            // Fail-soft: the periodic drain requeues expired leases anyway, so
+            // a startup recovery failure (e.g. transient DB errors) must never
+            // abort application boot.
+            LOG.warn("operation=audit_worker_recovery status=error", e);
         }
     }
 

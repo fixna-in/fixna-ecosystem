@@ -26,6 +26,12 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Unqualified shared billing entities (Subscription/WebhookEvent from
+        # fixna-platform-common) resolve to the platform schema: platform/V3
+        # creates platform.subscriptions/platform.webhook_events. Every
+        # module entity declares an explicit schema=, so this default only
+        # affects the two shared billing entities.
+        default_schema: platform
     show-sql: false
   jackson:
     serialization:

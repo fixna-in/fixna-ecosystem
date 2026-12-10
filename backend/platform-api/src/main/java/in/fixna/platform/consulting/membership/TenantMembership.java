@@ -21,6 +21,7 @@ import lombok.Setter;
 @Entity(name = "TenantMembership")
 @Table(
         name = "tenant_memberships",
+        schema = "consulting",
         uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id", "user_id"}))
 @Getter
 @Setter

@@ -7,9 +7,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class AiProviderConfig {
 
-        @Primary
+    @Primary
     @Bean("consultingAiProvider")
-    public AiProvider aiProvider(MockAiProvider mockAiProvider) {
-        return mockAiProvider;
+    public AiProvider aiProvider() {
+        return new MockAiProvider();
     }
 }

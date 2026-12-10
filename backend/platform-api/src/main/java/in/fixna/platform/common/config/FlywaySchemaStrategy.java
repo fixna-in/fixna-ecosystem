@@ -26,6 +26,12 @@ import org.springframework.util.StringUtils;
  * invoked with {@code createSchemas(false)} so missing schemas fail loudly
  * instead of being silently created by an application user.
  *
+ * <p>{@code outOfOrder(true)} is deliberate: migrations restored from the
+ * standalone services (e.g. consulting V17/V18) can sit below a schema's
+ * current version on databases that already migrated past them (V19).
+ * Without it, Flyway validation fails boot with "Detected resolved
+ * migration not applied to database" even though the gap-fill is safe.
+ *
  * <p><strong>Least-privilege split (Option 1):</strong> the application
  * datasource connects as {@code platform_user}, which has read/write (DML only)
  * access — it cannot run DDL. Migrations therefore connect with the separate
@@ -66,6 +72,7 @@ public class FlywaySchemaStrategy {
                         .locations("classpath:db/migration/" + schema)
                         .defaultSchema(schema)
                         .schemas(schema)
+                        .outOfOrder(true)
                         .createSchemas(false);
                 LOG.info("Running Flyway migrations for schema={} location=db/migration/{} user={}",
                         schema, schema, user);

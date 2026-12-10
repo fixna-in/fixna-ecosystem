@@ -3,8 +3,6 @@ package in.fixna.platform.consulting.ai;
 import java.math.BigDecimal;
 import java.util.List;
 
-import org.springframework.stereotype.Component;
-
 import in.fixna.platform.consulting.ai.dto.ClientSummarySuggestion;
 import in.fixna.platform.consulting.ai.dto.MeetingAgendaSuggestion;
 import in.fixna.platform.consulting.ai.dto.ProposalSuggestion;
