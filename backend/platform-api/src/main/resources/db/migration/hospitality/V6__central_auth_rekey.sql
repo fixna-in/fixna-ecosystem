@@ -11,8 +11,8 @@
 --     -> platform.users.email -> platform.tenant_memberships (ACTIVE)
 --     -> central tenant_id
 -- Rows that cannot be mapped are NEVER dropped silently: they keep their
--- module tenant_id, the FK is re-pointed at the archived module tenants
--- table, and the validation query at the bottom lists them for follow-up.
+-- module tenant_id (the FK is dropped in step 2, never re-pointed -- see
+-- step 4), and the validation query at the bottom lists them for follow-up.
 --
 -- Module identity tables (users, tenants, tenant_memberships) are ARCHIVED
 -- (renamed *_legacy_module_auth), not dropped: audit_logs / notifications
@@ -57,17 +57,13 @@ ALTER TABLE IF EXISTS hospitality.tenant_memberships RENAME TO tenant_membership
 ALTER TABLE IF EXISTS hospitality.users            RENAME TO users_legacy_module_auth;
 ALTER TABLE IF EXISTS hospitality.tenants          RENAME TO tenants_legacy_module_auth;
 
--- 4. Re-point the subscriptions FK: mapped rows now reference central
---    platform.tenants; unmappable rows keep their module tenant id, which
---    still exists in the archived table. No single FK can span both, so the
---    FK is dropped and replaced by a CHECK that tenant_id exists in EITHER
---    set (app-level integrity for new rows; the validation query below is
---    the audit trail for unmappable leftovers).
-ALTER TABLE hospitality.subscriptions
-    ADD CONSTRAINT ck_subscriptions_tenant_known CHECK (
-        tenant_id IN (SELECT id FROM hospitality.tenants_legacy_module_auth)
-        OR tenant_id IN (SELECT id FROM platform.tenants)
-    );
+-- 4. No replacement constraint on subscriptions.tenant_id (step 2 dropped
+--    the module FK). One FK cannot span both the archived module tenants
+--    and central platform.tenants, and PostgreSQL forbids subqueries in
+--    CHECK constraints ("cannot use subquery in check constraint" -- the
+--    2026-12-11 prod boot failure). Integrity is app-level: mapped rows
+--    carry central tenant ids from CentralProductContextFilter, and the
+--    validation query below is the audit trail for unmappable leftovers.
 
 COMMENT ON TABLE hospitality.users_legacy_module_auth IS
     'Archived in hospitality V6 (fully-central auth, Chunk 2). Module passwords are dead; identity lives in platform.users. Retained for migration audit; drop in a future cleanup migration.';
