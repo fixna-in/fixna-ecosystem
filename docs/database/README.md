@@ -101,6 +101,22 @@ keep their module tenant id and are listed by the validation queries in the
 migration header. The same pattern applies to later chunks (localboost V13,
 consulting V21).
 
+> **Incident note (2026-12-11):** hospitality V6 originally added a
+> `ck_subscriptions_tenant_known` CHECK constraint with subqueries
+> (`tenant_id IN (SELECT id FROM ...)`), which PostgreSQL rejects —
+> `ERROR: cannot use subquery in check constraint` — and the whole
+> platform-api boot failed at the hospitality schema (websiteaudit and
+> invoiceassistant never ran). The constraint was removed (no replacement:
+> integrity is app-level, ids come from `CentralProductContextFilter`).
+> The same fix round also (a) moved websiteaudit V7 / invoiceassistant V12
+> FK drops **before** their re-key UPDATEs (central ids are absent from the
+> module tables, so UPDATE-then-drop fails with FK violations on populated
+> databases) and (b) unscrambled invoiceassistant V12 (truncated
+> `tenant_quotas` UPDATE, orphaned statement tail, displaced COMMENT).
+> All three files had **never applied successfully anywhere**, so editing
+> them was checksum-safe; `localboost V13` / `consulting V21`–`V22`
+> (applied in prod) were left untouched.
+
 Website Audit **V7** (`V7__central_auth_rekey.sql`, Chunk 3) re-keys
 `website_audits` (+`created_by_user_id`), `website_audit_checks`,
 `website_audit_jobs` (+`created_by_user_id`), `website_audit_pages` and

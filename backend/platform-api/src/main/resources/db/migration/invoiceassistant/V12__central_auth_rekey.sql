@@ -17,9 +17,10 @@
 -- audited by the validation queries at the bottom).
 --
 -- Module identity tables (users, tenants, tenant_memberships) are ARCHIVED
--- (renamed *_legacy_module_auth), not dropped: audit_logs (still FK'd into the
--- archived tables) and the password hashes stay available for migration
--- auditing.
+-- (renamed *_legacy_module_auth), not dropped: the password hashes stay
+-- available for migration auditing. (audit_logs has its identity FKs dropped
+-- in step 3 like the other domain tables -- its tenant_id/user_id are
+-- re-keyed to central ids -- so nothing references the archived tables.)
 -- refresh_tokens is dropped: module refresh tokens are dead credentials
 -- under fully-central auth (central FIXNA_SESSION only).
 --
@@ -63,7 +64,41 @@ SELECT mu.id AS module_user_id, pu.id AS central_user_id
 FROM invoiceassistant.users mu
 JOIN platform.users pu ON lower(pu.email) = lower(mu.email);
 
--- 3. Re-key domain tables (tenant_id first, then the user references).
+-- 3. Drop the FKs from domain tables into the module identity tables FIRST.
+--    The re-key UPDATEs below write CENTRAL tenant/user ids, which are not
+--    present in the module tenants/users tables; running them while the FKs
+--    are still active fails with a foreign-key violation on any populated
+--    database (it only passed on empty ones). No replacement constraints
+--    are created -- integrity is app-level (ids come only from
+--    CentralProductContextFilter).
+--    NOTE vs hospitality V6: a CHECK ... IN (SELECT ...) constraint is
+--    illegal in PostgreSQL ("cannot use subquery in check constraint"), so
+--    no replacement constraint is added here.
+ALTER TABLE invoiceassistant.invoice_records
+    DROP CONSTRAINT IF EXISTS invoice_records_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS invoice_records_created_by_user_id_fkey;
+ALTER TABLE invoiceassistant.invoice_record_lines
+    DROP CONSTRAINT IF EXISTS invoice_record_lines_tenant_id_fkey;
+ALTER TABLE invoiceassistant.invoice_documents
+    DROP CONSTRAINT IF EXISTS invoice_documents_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS invoice_documents_uploaded_by_user_id_fkey;
+ALTER TABLE invoiceassistant.invoice_document_extractions
+    DROP CONSTRAINT IF EXISTS invoice_document_extractions_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS invoice_document_extractions_approved_by_user_id_fkey;
+ALTER TABLE invoiceassistant.invoice_document_fields
+    DROP CONSTRAINT IF EXISTS invoice_document_fields_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS invoice_document_fields_confirmed_by_user_id_fkey;
+ALTER TABLE invoiceassistant.invoice_document_jobs
+    DROP CONSTRAINT IF EXISTS invoice_document_jobs_tenant_id_fkey;
+ALTER TABLE invoiceassistant.tenant_quotas
+    DROP CONSTRAINT IF EXISTS tenant_quotas_tenant_id_fkey;
+ALTER TABLE invoiceassistant.subscriptions
+    DROP CONSTRAINT IF EXISTS subscriptions_tenant_id_fkey;
+ALTER TABLE invoiceassistant.audit_logs
+    DROP CONSTRAINT IF EXISTS audit_logs_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS audit_logs_user_id_fkey;
+
+-- 4. Re-key domain tables (tenant_id first, then the user references).
 UPDATE invoiceassistant.invoice_records ir
 SET tenant_id = m.central_tenant_id
 FROM ia_central_tenant_map m
@@ -116,35 +151,23 @@ WHERE idj.tenant_id = m.module_tenant_id;
 
 UPDATE invoiceassistant.tenant_quotas tq
 SET tenant_id = m.central_tenant_id
+FROM ia_central_tenant_map m
+WHERE tq.tenant_id = m.module_tenant_id;
 
--- 4. Drop the FKs from domain tables into the module identity tables.
---    NOTE vs hospitality V6 / websiteaudit V7: a CHECK ... IN (SELECT ...)
---    constraint is illegal in PostgreSQL ("cannot use subquery in check
---    constraint"), so no replacement constraint is added here — integrity for
---    new rows is app-level (ids come only from CentralProductContextFilter).
-ALTER TABLE invoiceassistant.invoice_records
-    DROP CONSTRAINT IF EXISTS invoice_records_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS invoice_records_created_by_user_id_fkey;
-ALTER TABLE invoiceassistant.invoice_record_lines
-    DROP CONSTRAINT IF EXISTS invoice_record_lines_tenant_id_fkey;
-ALTER TABLE invoiceassistant.invoice_documents
-    DROP CONSTRAINT IF EXISTS invoice_documents_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS invoice_documents_uploaded_by_user_id_fkey;
-ALTER TABLE invoiceassistant.invoice_document_extractions
-    DROP CONSTRAINT IF EXISTS invoice_document_extractions_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS invoice_document_extractions_approved_by_user_id_fkey;
-ALTER TABLE invoiceassistant.invoice_document_fields
-    DROP CONSTRAINT IF EXISTS invoice_document_fields_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS invoice_document_fields_confirmed_by_user_id_fkey;
-ALTER TABLE invoiceassistant.invoice_document_jobs
-    DROP CONSTRAINT IF EXISTS invoice_document_jobs_tenant_id_fkey;
-ALTER TABLE invoiceassistant.tenant_quotas
-    DROP CONSTRAINT IF EXISTS tenant_quotas_tenant_id_fkey;
-ALTER TABLE invoiceassistant.subscriptions
-    DROP CONSTRAINT IF EXISTS subscriptions_tenant_id_fkey;
-ALTER TABLE invoiceassistant.audit_logs
-    DROP CONSTRAINT IF EXISTS audit_logs_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS audit_logs_user_id_fkey;
+UPDATE invoiceassistant.subscriptions s
+SET tenant_id = m.central_tenant_id
+FROM ia_central_tenant_map m
+WHERE s.tenant_id = m.module_tenant_id;
+
+UPDATE invoiceassistant.audit_logs al
+SET tenant_id = m.central_tenant_id
+FROM ia_central_tenant_map m
+WHERE al.tenant_id = m.module_tenant_id;
+
+UPDATE invoiceassistant.audit_logs al
+SET user_id = m.central_user_id
+FROM ia_central_user_map m
+WHERE al.user_id = m.module_user_id;
 
 -- 5. Archive module identity tables (never drop silently).
 --    Order matters for FKs: memberships -> users/tenants, domain tables
@@ -156,6 +179,9 @@ ALTER TABLE IF EXISTS invoiceassistant.tenants          RENAME TO tenants_legacy
 COMMENT ON TABLE invoiceassistant.users_legacy_module_auth IS
     'Archived in invoiceassistant V12 (fully-central auth, Chunk 4). Module passwords are dead; identity lives in platform.users. Retained for migration audit; drop in a future cleanup migration.';
 COMMENT ON TABLE invoiceassistant.tenants_legacy_module_auth IS
+    'Archived in invoiceassistant V12 (fully-central auth, Chunk 4). Module tenant ids survive only as FK targets for unmappable audit rows (see validation queries).';
+COMMENT ON TABLE invoiceassistant.tenant_memberships_legacy_module_auth IS
+    'Archived in invoiceassistant V12 (fully-central auth, Chunk 4). Authorization lives in platform.tenant_memberships + tenant entitlements.';
 
 -- 6. Validation (run manually / in CI; run AFTER this migration):
 --    Domain rows still pointing at module tenants (unmappable leftovers):
@@ -213,25 +239,3 @@ COMMENT ON TABLE invoiceassistant.tenants_legacy_module_auth IS
 --      LEFT JOIN platform.tenant_memberships pm
 --        ON pm.user_id = pu.id AND pm.status = 'ACTIVE'
 --      WHERE pm.tenant_id IS NULL;
-
-    'Archived in invoiceassistant V12 (fully-central auth, Chunk 4). Module tenant ids survive only as FK targets for unmappable audit rows (see validation queries).';
-COMMENT ON TABLE invoiceassistant.tenant_memberships_legacy_module_auth IS
-    'Archived in invoiceassistant V12 (fully-central auth, Chunk 4). Authorization lives in platform.tenant_memberships + tenant entitlements.';
-
-FROM ia_central_tenant_map m
-WHERE tq.tenant_id = m.module_tenant_id;
-
-UPDATE invoiceassistant.subscriptions s
-SET tenant_id = m.central_tenant_id
-FROM ia_central_tenant_map m
-WHERE s.tenant_id = m.module_tenant_id;
-
-UPDATE invoiceassistant.audit_logs al
-SET tenant_id = m.central_tenant_id
-FROM ia_central_tenant_map m
-WHERE al.tenant_id = m.module_tenant_id;
-
-UPDATE invoiceassistant.audit_logs al
-SET user_id = m.central_user_id
-FROM ia_central_user_map m
-WHERE al.user_id = m.module_user_id;

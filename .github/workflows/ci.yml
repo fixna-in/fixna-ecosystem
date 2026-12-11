@@ -1,3 +1,17 @@
+# Single CI/CD pipeline for the whole ecosystem.
+#
+# Previously three workflows (this file + build-apis.yml + build-uis.yml,
+# now deleted) triggered on the same push/PR and repeated each other's
+# work: backend tests ran twice and the fixna-web test/build ran twice.
+# Everything is consolidated here:
+#   1. a `changes` job detects which areas changed,
+#   2. validation jobs run ONLY for the changed areas (backend / frontend),
+#   3. image publish jobs run in this same workflow, gated on a successful
+#      validation job and only for push/dispatch to main|dev.
+# One commit => one workflow run. Validation job names are preserved from the
+# old ci.yml so existing branch-protection required checks keep matching;
+# the always-run `CI gate` job aggregates everything when only one required
+# check is wanted. develop never publishes images (as before).
 name: Fixna Ecosystem CI
 
 permissions:
@@ -21,8 +35,81 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Path detection -- outputs gate every downstream job via `if:`, so a
+  # frontend-only commit no longer runs Maven (and vice versa). A
+  # workflow_dispatch or an undetectable diff (first push, empty diff)
+  # always runs everything relevant: fail-safe = build, never skip.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      fixna: ${{ steps.detect.outputs.fixna }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed areas
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            echo "fixna=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch origin "$BASE_REF" --depth=1 || true
+            BASE="$(git merge-base FETCH_HEAD HEAD 2>/dev/null || echo FETCH_HEAD)"
+          else
+            BASE="${BEFORE_SHA:-}"
+            if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+              BASE="HEAD^"
+            fi
+          fi
+
+          CHANGED_FILES="$(git diff --name-only "$BASE" "$AFTER_SHA" 2>/dev/null || true)"
+          echo "Changed files vs $BASE:"
+          echo "$CHANGED_FILES"
+
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "No diff detected -- running all jobs (fail-safe)."
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            echo "fixna=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if echo "$CHANGED_FILES" | grep -qE '^backend/|(^|/)pom\.xml$|^\.github/workflows/ci\.yml$'; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED_FILES" | grep -qE '^frontend/|^packages/'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED_FILES" | grep -qE '^frontend/fixna-web/|^packages/fixna-(brand|design-system|auth-client)/|^\.github/workflows/ci\.yml$'; then
+            echo "fixna=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fixna=false" >> "$GITHUB_OUTPUT"
+          fi
+
   platform-common:
     name: Platform common — test & install
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +125,8 @@ jobs:
 
   platform-api:
     name: Platform API — test & package
-    needs: platform-common
+    needs: [changes, platform-common]
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +149,8 @@ jobs:
 
   localboost-web:
     name: LocalBoost Web — production build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +168,8 @@ jobs:
 
   consulting-web:
     name: Consulting Web — production build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -95,6 +187,8 @@ jobs:
 
   hospitality-web:
     name: Hospitality Web — production build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,6 +206,8 @@ jobs:
 
   website-audit-web:
     name: Website Audit Web — typecheck, test & production build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -133,6 +229,8 @@ jobs:
 
   invoice-assistant-web:
     name: Invoice Assistant Web — typecheck, test & production build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -154,6 +252,8 @@ jobs:
 
   fixna-web:
     name: Fixna Web — typecheck, test & production build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -171,3 +271,257 @@ jobs:
         run: npm run build:fixna
         env:
           NEXT_PUBLIC_SITE_URL: https://www.fixna.in
+
+  # -- Image publishing (formerly build-apis.yml / build-uis.yml) -------
+  # Runs only after the matching validation job passed, and never on
+  # pull_request (the *-image-check jobs still build the Docker image
+  # there, without pushing). develop never publishes images, as before.
+  platform-api-image:
+    name: Platform API image
+    needs: [changes, platform-api]
+    if: >-
+      needs.changes.outputs.backend == 'true' &&
+      (github.ref_name == 'main' || github.ref_name == 'dev') &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine profile and environment based on branch
+        id: env
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "profile=prod" >> "$GITHUB_OUTPUT"
+            echo "app_env=prod" >> "$GITHUB_OUTPUT"
+          else
+            echo "profile=dev" >> "$GITHUB_OUTPUT"
+            echo "app_env=dev" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/fixna-in/platform-api
+          tags: |
+            type=raw,value=${{ steps.env.outputs.profile }}
+            type=raw,value=build-${{ github.run_number }}
+            type=sha,format=short
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: backend/platform-api/Dockerfile
+          push: true
+          # Explicit linux/amd64 (no micro-arch variant like v3/v4): without
+          # this, Buildx stamps the runner's variant into the image manifest
+          # and Dokploy hosts requesting linux/amd64/v4 fail with
+          # "no matching manifest for linux/amd64/v4". provenance:false
+          # avoids the extra attestation entry in the manifest list
+          # (GHCR "OS / Arch 2"), which older Docker/containerd pulls mishandle.
+          platforms: linux/amd64
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            SPRING_PROFILES_ACTIVE=${{ steps.env.outputs.profile }}
+            FIXNA_APP_ENV=${{ steps.env.outputs.app_env }}
+
+      - name: Trigger Dokploy deploy (Dev)
+        if: github.ref_name == 'dev'
+        env:
+          DOKPLOY_HOOK_PLATFORM: ${{ secrets.DOKPLOY_HOOK_PLATFORM_API_DEV }}
+        run: |
+          if [ -n "$DOKPLOY_HOOK_PLATFORM" ]; then
+            echo "Triggering Dokploy deploy for platform-api..."
+            curl -fsS -X POST "$DOKPLOY_HOOK_PLATFORM" || echo "Warning: Dokploy webhook call failed"
+          else
+            echo "No Dokploy deploy hook configured for platform-api (skipping trigger)."
+          fi
+
+  platform-api-image-check:
+    name: Platform API image (PR check)
+    needs: [changes, platform-api]
+    if: >-
+      needs.changes.outputs.backend == 'true' &&
+      github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image (no push)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: backend/platform-api/Dockerfile
+          push: false
+          platforms: linux/amd64
+          provenance: false
+          tags: fixna/platform-api:pr-check
+
+
+  fixna-web-image:
+    name: Fixna Web image
+    needs: [changes, fixna-web]
+    if: >-
+      needs.changes.outputs.fixna == 'true' &&
+      (github.ref_name == 'main' || github.ref_name == 'dev') &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine profile and environment based on branch
+        id: env
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "profile=prod" >> "$GITHUB_OUTPUT"
+            echo "app_env=prod" >> "$GITHUB_OUTPUT"
+          else
+            echo "profile=dev" >> "$GITHUB_OUTPUT"
+            echo "app_env=dev" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Derive lowercase image name
+        id: image
+        run: echo "name=${IMAGE_NAME,,}" >> "$GITHUB_OUTPUT"
+        env:
+          IMAGE_NAME: ${{ github.repository }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.image.outputs.name }}
+          tags: |
+            type=raw,value=${{ steps.env.outputs.profile }}
+            type=raw,value=build-${{ github.run_number }}
+            type=sha,format=short
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: frontend/fixna-web/Dockerfile
+          push: true
+          # See platform-api-image above: pin linux/amd64 (no v3/v4 variant)
+          # and drop the provenance attestation so Dokploy's docker pull
+          # matches the manifest list instead of failing on linux/amd64/v4.
+          platforms: linux/amd64
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+
+      - name: Trigger Dokploy deploy (Dev)
+        if: github.ref_name == 'dev'
+        env:
+          DOKPLOY_HOOK: ${{ secrets.DOKPLOY_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$DOKPLOY_HOOK" ]; then
+            echo "Triggering Dokploy deploy for fixna-web..."
+            curl -fsS -X POST "$DOKPLOY_HOOK" || echo "Warning: Dokploy webhook call failed"
+          else
+            echo "No Dokploy deploy hook configured for fixna-web (skipping trigger)."
+          fi
+
+  fixna-web-image-check:
+    name: Fixna Web image (PR check)
+    needs: [changes, fixna-web]
+    if: >-
+      needs.changes.outputs.fixna == 'true' &&
+      github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image (no push)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: frontend/fixna-web/Dockerfile
+          push: false
+          platforms: linux/amd64
+          provenance: false
+          tags: fixna/fixna-web:pr-check
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+
+
+  # Single aggregator check. Skipped-path jobs count as success; any real
+  # failure in a job that ran fails the gate. Branch protection can require
+  # just this one check ("CI gate") instead of nine.
+  ci-gate:
+    name: CI gate
+    needs:
+      - platform-common
+      - platform-api
+      - localboost-web
+      - consulting-web
+      - hospitality-web
+      - website-audit-web
+      - invoice-assistant-web
+      - fixna-web
+      - platform-api-image
+      - platform-api-image-check
+      - fixna-web-image
+      - fixna-web-image-check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all required jobs succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          FAILED="$(echo "$RESULTS" | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          bad = [name for name, job in sorted(data.items()) if job.get('result') not in ('success', 'skipped')]
+          print(' '.join(bad))
+          ")"
+          if [ -n "$FAILED" ]; then
+            echo "::error::CI gate failed — these jobs did not succeed: $FAILED"
+            exit 1
+          fi
+          echo "CI gate passed (skipped jobs = unaffected areas)."
+

@@ -16,6 +16,7 @@ ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
 
 # Copy package manifests across the monorepo first so npm workspaces can link correctly.
 COPY package.json package-lock.json ./
+COPY packages/fixna-auth-client/package.json ./packages/fixna-auth-client/package.json
 COPY packages/fixna-brand/package.json ./packages/fixna-brand/package.json
 COPY packages/fixna-design-system/package.json ./packages/fixna-design-system/package.json
 COPY frontend/fixna-web/package.json ./frontend/fixna-web/package.json
@@ -23,6 +24,7 @@ COPY frontend/fixna-web/package.json ./frontend/fixna-web/package.json
 RUN npm ci
 
 # Copy full source code for packages and this app.
+COPY packages/fixna-auth-client ./packages/fixna-auth-client
 COPY packages/fixna-brand ./packages/fixna-brand
 COPY packages/fixna-design-system ./packages/fixna-design-system
 COPY frontend/fixna-web ./frontend/fixna-web

@@ -12,7 +12,7 @@ runs on Dokploy (Traefik, port 80) — see
 
 | Surface | Host | Blueprint / pipeline |
 |---------|------|----------------------|
-| Backend (all modules) | Dokploy (primary) / Render | `render-platform-api.yaml`; `.github/workflows/build-apis.yml` → `ghcr.io/fixna-in/platform-api` |
+| Backend (all modules) | Dokploy (primary) / Render | `render-platform-api.yaml`; `.github/workflows/ci.yml` (`Platform API image` job) → `ghcr.io/fixna-in/platform-api` |
 | Web apps (×6) | Vercel / Dokploy (`fixna-web`) | per-app root under `frontend/` |
 | Database | PostgreSQL `platform_db` (one per environment) | schemas per module — see [database-isolation.md](database-isolation.md) |
 
@@ -63,7 +63,7 @@ GitHub Actions (`.github/workflows/ci.yml`):
 2. Test + package `platform-api`; verify ≥40 migration files present
 3. Build each web app separately (typecheck/test where configured)
 
-`.github/workflows/build-apis.yml` builds/pushes the single
+`.github/workflows/ci.yml` (`Platform API image` job) builds/pushes the single
 `ghcr.io/fixna-in/platform-api` image (pinned `linux/amd64`, no provenance
 attestation) and triggers the Dokploy webhook on `dev`.
 

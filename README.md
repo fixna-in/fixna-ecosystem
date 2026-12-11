@@ -346,7 +346,7 @@ One backend deploy ships all modules; each web app deploys independently.
 
 | Surface | Host | Blueprint / pipeline |
 |---------|------|----------------------|
-| Backend (all modules) | Dokploy (primary) / Render | [`render-platform-api.yaml`](render-platform-api.yaml) · `.github/workflows/build-apis.yml` → `ghcr.io/fixna-in/platform-api` |
+| Backend (all modules) | Dokploy (primary) / Render | [`render-platform-api.yaml`](render-platform-api.yaml) · `.github/workflows/ci.yml` (`Platform API image` job) → `ghcr.io/fixna-in/platform-api` |
 | Web apps (×6) | Vercel / Dokploy (`fixna-web`) | per-app root under `frontend/` |
 | Database | PostgreSQL `platform_db` (one per environment) | one schema per module — see [`docs/database/README.md`](docs/database/README.md) |
 

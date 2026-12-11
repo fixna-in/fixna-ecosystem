@@ -28,6 +28,7 @@ describe("normalizeVideoId", () => {
   it.each([
     "",
     "not-a-video",
+    "hello-world",
     "https://example.com/watch?v=" + ID,
     "https://www.youtube.com/watch?v=tooshort",
     "https://youtu.be/",

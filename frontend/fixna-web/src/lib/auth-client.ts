@@ -21,7 +21,14 @@ type GoogleAccountsId = {
     auto_select?: boolean;
     cancel_on_tap_outside?: boolean;
   }) => void;
-  prompt: (listener?: (notification: { isNotDisplayed?: () => boolean; isSkippedMoment?: () => boolean }) => void) => void;
+  prompt: (listener?: (notification: {
+    isNotDisplayed?: () => boolean;
+    isSkippedMoment?: () => boolean;
+    isDismissedMoment?: () => boolean;
+    getNotDisplayedReason?: () => string;
+    getSkippedReason?: () => string;
+    getDismissedReason?: () => string;
+  }) => void) => void;
   renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
   disableAutoSelect?: () => void;
 };
@@ -101,6 +108,16 @@ function loadGoogleIdentityServices(
             let settledByPrompt = false;
             try {
               googleId.prompt((notification) => {
+                // Structured diagnostics (Google logs the precise reason — e.g.
+                // origin_mismatch / invalid_client — in the browser console,
+                // while the popup itself only shows "flowName=GeneralOAuthFlow").
+                const reason =
+                  notification?.getNotDisplayedReason?.() ??
+                  notification?.getSkippedReason?.() ??
+                  notification?.getDismissedReason?.() ??
+                  "unknown";
+                // eslint-disable-next-line no-console
+                console.warn(`[fixna-web] Google prompt moment: ${reason}`);
                 const suppressed =
                   (typeof notification?.isNotDisplayed === "function" && notification.isNotDisplayed()) ||
                   (typeof notification?.isSkippedMoment === "function" && notification.isSkippedMoment());
@@ -237,7 +254,7 @@ export const apiAuthClient: AuthClient = {
     if (credential) {
       return exchangeGoogleCredential(credential);
     }
-    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
     if (!clientId || typeof window === "undefined") {
       return {
         ok: false as const,

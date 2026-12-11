@@ -59,7 +59,31 @@ SELECT mu.id AS module_user_id, pu.id AS central_user_id
 FROM websiteaudit.users mu
 JOIN platform.users pu ON lower(pu.email) = lower(mu.email);
 
--- 3. Re-key domain tables (tenant_id first, then the user references).
+-- 3. Drop the FKs from domain tables into the module identity tables FIRST.
+--    The re-key UPDATEs below write CENTRAL tenant/user ids, which are not
+--    present in the module tenants/users tables; running them while the FKs
+--    are still active fails with a foreign-key violation on any populated
+--    database (it only passed on empty ones). No replacement constraints
+--    are created (see NOTE below) -- integrity is app-level.
+--    NOTE vs hospitality V6: a CHECK ... IN (SELECT ...) constraint is
+--    illegal in PostgreSQL ("cannot use subquery in check constraint"), so
+--    no replacement constraint is added here -- integrity for new rows is
+--    app-level (ids come only from CentralProductContextFilter).
+ALTER TABLE websiteaudit.website_audits
+    DROP CONSTRAINT IF EXISTS website_audits_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS website_audits_created_by_user_id_fkey;
+ALTER TABLE websiteaudit.website_audit_checks
+    DROP CONSTRAINT IF EXISTS website_audit_checks_tenant_id_fkey;
+ALTER TABLE websiteaudit.website_audit_jobs
+    DROP CONSTRAINT IF EXISTS website_audit_jobs_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS website_audit_jobs_created_by_user_id_fkey;
+ALTER TABLE websiteaudit.website_audit_pages
+    DROP CONSTRAINT IF EXISTS website_audit_pages_tenant_id_fkey;
+ALTER TABLE websiteaudit.ai_usage_logs
+    DROP CONSTRAINT IF EXISTS ai_usage_logs_tenant_id_fkey,
+    DROP CONSTRAINT IF EXISTS ai_usage_logs_user_id_fkey;
+
+-- 4. Re-key domain tables (tenant_id first, then the user references).
 UPDATE websiteaudit.website_audits wa
 SET tenant_id = m.central_tenant_id
 FROM wa_central_tenant_map m
@@ -100,25 +124,6 @@ SET user_id = m.central_user_id
 FROM wa_central_user_map m
 WHERE au.user_id = m.module_user_id;
 
-
--- 4. Drop the FKs from domain tables into the module identity tables.
---    NOTE vs hospitality V6: a CHECK ... IN (SELECT ...) constraint is
---    illegal in PostgreSQL ("cannot use subquery in check constraint"), so
---    no replacement constraint is added here — integrity for new rows is
---    app-level (ids come only from CentralProductContextFilter).
-ALTER TABLE websiteaudit.website_audits
-    DROP CONSTRAINT IF EXISTS website_audits_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS website_audits_created_by_user_id_fkey;
-ALTER TABLE websiteaudit.website_audit_checks
-    DROP CONSTRAINT IF EXISTS website_audit_checks_tenant_id_fkey;
-ALTER TABLE websiteaudit.website_audit_jobs
-    DROP CONSTRAINT IF EXISTS website_audit_jobs_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS website_audit_jobs_created_by_user_id_fkey;
-ALTER TABLE websiteaudit.website_audit_pages
-    DROP CONSTRAINT IF EXISTS website_audit_pages_tenant_id_fkey;
-ALTER TABLE websiteaudit.ai_usage_logs
-    DROP CONSTRAINT IF EXISTS ai_usage_logs_tenant_id_fkey,
-    DROP CONSTRAINT IF EXISTS ai_usage_logs_user_id_fkey;
 
 -- 5. Archive module identity tables (never drop silently).
 --    Order matters for FKs: memberships -> users/tenants, domain tables
