@@ -23,6 +23,7 @@ import {
 import { globalLogout } from "@/lib/sso";
 import { API_BASE } from "@/lib/api-client";
 import { ErrorState, LoadingState } from "../providers";
+import { BrandMarkIcon } from "@/brand/brand-mark-icon";
 
 type Tab = "projects" | "proposals" | "invoices" | "meetings";
 
@@ -111,7 +112,10 @@ export default function PortalPage() {
   if (!hasSession) {
     return (
       <section>
-        <h1>Client Portal</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+          <BrandMarkIcon width={40} height={40} />
+          <h1 style={{ margin: 0 }}>Client Portal</h1>
+        </div>
         <p className="muted">
           Sign in with your Fixna account, then enter the client ID your consultant gave you to view
           projects, proposals, and invoices.
@@ -155,11 +159,14 @@ export default function PortalPage() {
   return (
     <section aria-label="Client portal">
       <header className="portal-header">
-        <div>
-          <h1>{me.data?.clientName ?? "Client Portal"}</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <BrandMarkIcon width={40} height={40} />
+          <div>
+            <h1>{me.data?.clientName ?? "Client Portal"}</h1>
           <p className="muted">
             {me.data ? `Signed in as ${me.data.role.replace("_", " ").toLowerCase()}` : "Loading…"}
           </p>
+          </div>
         </div>
         <button
           type="button"

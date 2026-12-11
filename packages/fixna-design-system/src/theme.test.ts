@@ -7,6 +7,7 @@ import {
   writeStoredPreference,
   systemTheme,
   applyTheme,
+  themeInitScript,
 } from "./theme";
 
 /** Minimal in-memory Storage stub. */
@@ -97,6 +98,24 @@ describe("preference persistence", () => {
     expect(() => readStoredPreference(throwing as never)).not.toThrow();
     expect(() => writeStoredPreference("dark", throwing as never)).not.toThrow();
     expect(readStoredPreference(throwing as never)).toBe("system");
+  });
+});
+
+describe("themeInitScript", () => {
+  it("reads the persisted preference and applies data-theme before paint", () => {
+    expect(themeInitScript).toContain("localStorage.getItem");
+    // The storage key is embedded escaped for inline-script safety, so check
+    // for its visible characters rather than the raw key string.
+    expect(themeInitScript).toContain("fixna.theme");
+    expect(themeInitScript).toContain("data-theme");
+    expect(themeInitScript).toContain("colorScheme");
+    expect(themeInitScript).toContain("matchMedia");
+  });
+
+  it("is safe to inline (no closing script tag, no line separators)", () => {
+    expect(themeInitScript.toLowerCase()).not.toContain("</script");
+    expect(themeInitScript).not.toContain("");
+    expect(themeInitScript).not.toContain("");
   });
 });
 

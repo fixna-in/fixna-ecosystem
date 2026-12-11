@@ -1,23 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { GoogleIcon } from "@/components/google-icon";
-
-/**
- * Fixna mark used on the auth pages. Kept inline (rather than @fixna/brand)
- * because the shared BrandMark glyph is white and would be invisible on the
- * light card surface; this dark rounded-square mark reads on both themes.
- */
-function FixnaAuthMark() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="7.5" fill="#1c1917" />
-      <rect x="13.6" y="7.8" width="5" height="16.4" rx="2.4" fill="#fbfaf9" />
-      <rect x="17.4" y="7.8" width="6.8" height="4.7" rx="2.3" fill="#fbfaf9" />
-      <rect x="17.4" y="14.45" width="4.4" height="4.7" rx="2.2" fill="#fbfaf9" />
-      <circle cx="23.6" cy="22.2" r="2.3" fill="#e07050" />
-    </svg>
-  );
-}
+import { FixnaBrandMark } from "@/components/brand-mark";
 
 /**
  * Shared centered auth card for /login and /signup: brand mark, centered
@@ -34,17 +18,20 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <main className="auth-main container">
+    // PageShell already provides the landmark <main id="main-content">;
+    // a nested <main> here is invalid HTML and (with overflow:clip) clipped
+    // the card under the sticky header — use a div instead.
+    <div className="auth-main container">
       <div className="auth-card">
-        <Link href="/" className="auth-brand" aria-label="Fixna home">
-          <FixnaAuthMark />
-          <span className="brand-wordmark">Fixna</span>
+        <Link href="/" className="auth-brand" aria-label="FIXNA TECH home">
+          <FixnaBrandMark width={36} height={36} />
+          <span className="brand-wordmark">FIXNA TECH</span>
         </Link>
         <h1 className="auth-heading">{title}</h1>
         <p className="auth-sub">{subtitle}</p>
         {children}
       </div>
-    </main>
+    </div>
   );
 }
 

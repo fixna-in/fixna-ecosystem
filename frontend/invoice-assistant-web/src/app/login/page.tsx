@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { BrandMark } from '@fixna/brand';
 import { login as loginApi, register as registerApi } from '@/lib/invoice-api';
 
 export default function LoginPage() {
@@ -45,8 +46,9 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
         <div className="w-full max-w-md bg-surface border border-border rounded-xl p-8 shadow-sm">
-          <Link href="/" className="block text-center text-2xl font-bold text-foreground mb-1">
-            Fixna Invoice Assistant
+          <Link href="/" className="flex items-center justify-center gap-2 text-2xl font-bold text-foreground mb-1">
+            <BrandMark width={36} height={36} />
+            <span>Fixna Invoice Assistant</span>
           </Link>
           <p className="text-center text-sm text-muted-foreground mb-6">
             {mode === 'login' ? 'Sign in to your workspace' : 'Create your workspace'}

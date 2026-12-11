@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth-context';
 import { ThemeToggle } from '@fixna/design-system';
+import { BrandMark } from '@fixna/brand';
 import {
   ProductAccessProvider,
   ProductAccessRequiredBanner,
@@ -29,8 +30,9 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 gap-3">
             <div className="flex items-center">
-              <Link href="/" className="text-xl font-bold text-foreground">
-                Fixna Hospitality
+              <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold text-foreground">
+                <BrandMark width={32} height={32} />
+                <span>Fixna Hospitality</span>
               </Link>
             </div>
             <nav className="flex items-center gap-3">

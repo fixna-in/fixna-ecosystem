@@ -8,11 +8,18 @@ import type { SignInInput } from "@/lib/auth-contract";
 // Client-side mirror of the server allowlist; backend re-validates.
 import { sanitizeReturnTo } from "@fixna/auth-client/return-to";
 import { AuthShell, GoogleSignInButton } from "@/components/auth-shell";
+import {
+  CONTACT_LOGIN_MESSAGE,
+  isContactAuthRequiredMessage,
+} from "@/lib/contact-access";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
+  // Set when the user was redirected here by the logged-in-only contact
+  // gate (?message=contact-auth-required) — explain why sign-in is needed.
+  const showContactNotice = isContactAuthRequiredMessage(searchParams.get("message"));
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
@@ -71,6 +78,11 @@ function LoginForm() {
 
   return (
     <AuthShell title="Welcome back" subtitle="Sign in to continue your Fixna account.">
+      {showContactNotice && (
+        <p className="auth-notice" role="status">
+          {CONTACT_LOGIN_MESSAGE}
+        </p>
+      )}
       {errors.form && (
         <p className="form-error" role="alert">
           {errors.form}

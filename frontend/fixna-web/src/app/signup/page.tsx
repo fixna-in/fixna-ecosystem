@@ -7,11 +7,18 @@ import { authClient, validateSignUp, hasErrors } from "@/lib/auth-client";
 import type { SignUpInput } from "@/lib/auth-contract";
 import { sanitizeReturnTo } from "@fixna/auth-client/return-to";
 import { AuthShell, GoogleSignInButton } from "@/components/auth-shell";
+import {
+  CONTACT_LOGIN_MESSAGE,
+  isContactAuthRequiredMessage,
+} from "@/lib/contact-access";
 
 function SignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
+  // Set when the user was redirected here by the logged-in-only contact
+  // gate (?message=contact-auth-required) — explain why sign-in is needed.
+  const showContactNotice = isContactAuthRequiredMessage(searchParams.get("message"));
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; form?: string }>({});
@@ -69,6 +76,11 @@ function SignupForm() {
 
   return (
     <AuthShell title="Create your free account" subtitle="Create a free Fixna account to get started.">
+      {showContactNotice && (
+        <p className="auth-notice" role="status">
+          {CONTACT_LOGIN_MESSAGE}
+        </p>
+      )}
       {errors.form && (
         <p className="form-error" role="alert">
           {errors.form}

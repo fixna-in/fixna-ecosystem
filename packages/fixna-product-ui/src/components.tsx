@@ -49,7 +49,7 @@ export function ProductAccessRequiredBanner({ productTitle, requestAccessHref = 
         You currently don't have operational access to {productTitle}&apos;s workspaces and features. You can explore product capabilities and learn how it helps, or request assistance from our team.
       </p>
       <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-        <Link href={requestAccessHref} className="button button-primary" style={{ padding: "0.5rem 1rem", background: "var(--primary, #0066ff)", color: "#fff", borderRadius: "8px", textDecoration: "none", fontWeight: 500 }}>
+        <Link href={requestAccessHref} className="button button-primary" style={{ padding: "0.5rem 1rem", background: "var(--primary, #0066ff)", color: "var(--primary-foreground, #fff)", borderRadius: "8px", textDecoration: "none", fontWeight: 500 }}>
           Request Assistance ↗
         </Link>
         <a href="#features" className="button button-secondary" style={{ padding: "0.5rem 1rem", border: "1px solid var(--border, #cbd5e1)", borderRadius: "8px", textDecoration: "none", fontWeight: 500, color: "inherit" }}>
@@ -119,7 +119,7 @@ export function RequestAssistanceForm({ productCode, productName }: { productCod
         <p style={{ color: "var(--muted, #64748b)", maxWidth: "500px", margin: "0 auto 1.5rem" }}>
           Your enquiry for {productName} has been recorded (Reference: <span style={{ fontFamily: "monospace" }}>{submittedId.slice(0, 8)}</span>). The Fixna team will review your requirements and contact you shortly.
         </p>
-        <Link href="/" className="button button-primary" style={{ padding: "0.5rem 1.5rem", background: "var(--primary, #0066ff)", color: "#fff", borderRadius: "8px", textDecoration: "none" }}>
+        <Link href="/" className="button button-primary" style={{ padding: "0.5rem 1.5rem", background: "var(--primary, #0066ff)", color: "var(--primary-foreground, #fff)", borderRadius: "8px", textDecoration: "none" }}>
           Return to Overview
         </Link>
       </div>
@@ -185,7 +185,7 @@ export function RequestAssistanceForm({ productCode, productName }: { productCod
       </div>
       {errors.consent && <span style={{ color: "#b91c1c", fontSize: "0.8rem" }}>{errors.consent.message}</span>}
 
-      <button type="submit" disabled={isSubmitting} style={{ padding: "0.75rem 1.5rem", background: "var(--primary, #0066ff)", color: "#fff", fontWeight: 600, border: "0", borderRadius: "8px", cursor: "pointer", opacity: isSubmitting ? 0.7 : 1 }}>
+      <button type="submit" disabled={isSubmitting} style={{ padding: "0.75rem 1.5rem", background: "var(--primary, #0066ff)", color: "var(--primary-foreground, #fff)", fontWeight: 600, border: "0", borderRadius: "8px", cursor: "pointer", opacity: isSubmitting ? 0.7 : 1 }}>
         {isSubmitting ? "Submitting enquiry…" : "Submit Request Assistance"}
       </button>
     </form>

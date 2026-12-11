@@ -13,6 +13,7 @@
     "build:website-audit": "npm --prefix frontend/website-audit-web run build",
     "build:invoice-assistant": "npm --prefix frontend/invoice-assistant-web run build",
     "build:fixna": "npm --prefix frontend/fixna-web run build",
+    "fixna": "npm --prefix frontend/fixna-web run dev",
     "build:all": "npm run build:localboost && npm run build:consulting",
     "test:platform-common": "npm run bootstrap:maven && mvn -f backend/libs/fixna-platform-common/pom.xml test",
     "test:platform-api": "npm run bootstrap:maven && mvn -f backend/platform-api/pom.xml test",

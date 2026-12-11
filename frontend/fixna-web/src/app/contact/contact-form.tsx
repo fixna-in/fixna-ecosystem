@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 import { CONTACT_HONEYPOT_FIELD } from "../api/contact/handler";
+import {
+  getSessionCached,
+  invalidateSessionCache,
+  loginUrlForContact,
+  requireSessionForContact,
+  signupUrlForContact,
+} from "@/lib/contact-access";
 
 type FormState =
   | { kind: "idle" }
@@ -19,6 +27,21 @@ const FIELDS = [
 
 export function ContactForm() {
   const [state, setState] = useState<FormState>({ kind: "idle" });
+  // Logged-in-only gate: "checking" until the session probe resolves, then
+  // either the form (active session) or the sign-in prompt. The probe runs
+  // in an effect (never during render) so server and first client render
+  // agree on the placeholder — no hydration mismatch.
+  const [sessionState, setSessionState] = useState<"checking" | "signed-in" | "signed-out">("checking");
+
+  useEffect(() => {
+    let cancelled = false;
+    void getSessionCached().then((user) => {
+      if (!cancelled) setSessionState(user ? "signed-in" : "signed-out");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const submitting = state.kind === "submitting";
 
@@ -45,12 +68,21 @@ export function ContactForm() {
       });
       const payload = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
+        code?: string;
         message?: string;
         errors?: Record<string, string>;
       };
       if (response.ok && payload.ok) {
         setState({ kind: "success", message: payload.message ?? "Your enquiry has been recorded." });
         form.reset();
+        return;
+      }
+      if (response.status === 401 || payload.code === "AUTH_REQUIRED") {
+        // Session expired between page load and submit (or was revoked):
+        // drop the cached probe and send the user to sign in; returnTo
+        // brings them back to this form afterwards.
+        invalidateSessionCache();
+        void requireSessionForContact();
         return;
       }
       setState({
@@ -64,6 +96,38 @@ export function ContactForm() {
         message: "We could not reach the server. Please try again or email fixnainfo@gmail.com.",
       });
     }
+  }
+
+  if (sessionState === "checking") {
+    return (
+      <div className="contact-gate" role="status" aria-busy="true">
+        <p>Checking your sign-in session…</p>
+      </div>
+    );
+  }
+
+  if (sessionState === "signed-out") {
+    return (
+      <div className="contact-gate" role="status">
+        <h2>Sign in to contact us</h2>
+        <p>
+          Only signed-in users can use the contact form. Please log in with
+          your Fixna account first — after signing in you will be brought
+          straight back here to send your enquiry.
+        </p>
+        <div className="cta-actions">
+          <Link className="button button-primary" href={loginUrlForContact()}>
+            Log in
+          </Link>
+          <Link className="button button-secondary" href={signupUrlForContact()}>
+            Sign up
+          </Link>
+        </div>
+        <p className="form-note">
+          Prefer email? <a href="mailto:fixnainfo@gmail.com">fixnainfo@gmail.com</a>.
+        </p>
+      </div>
+    );
   }
 
   if (state.kind === "success") {

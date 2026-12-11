@@ -49,6 +49,10 @@ class PublicEndpointComplianceTest {
         assertThat(source).doesNotContain("/api/v1/localboost/auth/");
         assertThat(source).contains("/api/v1/localboost/billing/webhooks/**");
         assertThat(source).contains("/api/v1/health/**");
+        // Contact submission is logged-in-only: /api/v1/contact must NOT be
+        // in the permitAll list (it is covered by the authenticated
+        // /api/v1/** matcher instead).
+        assertThat(source).doesNotContain("\"/api/v1/contact\"");
     }
 
     private static Path sourceFile(String relative) {

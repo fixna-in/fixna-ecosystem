@@ -98,6 +98,48 @@ describe("createContactHandler", () => {
     expect(rows).toHaveLength(1);
   });
 
+  it("rejects unauthenticated submissions with 401 before storage (logged-in-only gate)", async () => {
+    let called = false;
+    const handle = createContactHandler(
+      deps({
+        appendRow: async () => { called = true; },
+        isAuthenticated: async () => false,
+      }),
+    );
+    const response = await handle(post(VALID_BODY));
+    expect(response.status).toBe(401);
+    const payload = await response.json();
+    expect(payload.code).toBe("AUTH_REQUIRED");
+    expect(payload.message).toContain("log in");
+    expect(called).toBe(false);
+  });
+
+  it("treats a throwing session probe as unauthenticated (fail closed)", async () => {
+    let called = false;
+    const handle = createContactHandler(
+      deps({
+        appendRow: async () => { called = true; },
+        isAuthenticated: async () => { throw new Error("auth service down"); },
+      }),
+    );
+    const response = await handle(post(VALID_BODY));
+    expect(response.status).toBe(401);
+    expect(called).toBe(false);
+  });
+
+  it("stores submissions when the session probe passes", async () => {
+    const rows: string[][] = [];
+    const handle = createContactHandler(
+      deps({
+        appendRow: async (row) => { rows.push(row); },
+        isAuthenticated: async () => true,
+      }),
+    );
+    const response = await handle(post(VALID_BODY));
+    expect(response.status).toBe(202);
+    expect(rows).toHaveLength(1);
+  });
+
   it("rejects invalid submissions without storing", async () => {
     let called = false;
     const handle = createContactHandler(deps({ appendRow: async () => { called = true; } }));

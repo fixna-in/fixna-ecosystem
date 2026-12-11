@@ -39,7 +39,11 @@ Changing a token updates **every consuming app and both themes** at once.
    import "./globals.css"; // existing app CSS now inherits tokens + dark
    ```
    Add `<html lang="en" suppressHydrationWarning>`, inject the no-flash script
-   in `<head>` (`<script dangerouslySetInnerHTML={{ __html: themeInitScript }} />`),
+   via `next/script` in every Next.js app
+   (`<Script id="fixna-theme-init" strategy="beforeInteractive">{themeInitScript}</Script>` —
+   a raw `<script>` tag rendered by React is never executed by the browser
+   and logs a console error; `beforeInteractive` puts the script in the
+   initial HTML `<head>` before hydration),
    and wrap the tree in `<ThemeProvider>`.
 2. Replace hardcoded `:root` color blocks in `globals.css` with token references
    (or delete them so `tokens.css` is authoritative). The backward-compat

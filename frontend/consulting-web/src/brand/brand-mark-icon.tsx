@@ -7,6 +7,6 @@ export type BrandMarkIconProps = {
 };
 
 /** Shared Fixna brand mark for all products. */
-export function BrandMarkIcon({ className, width = 42, height = 44 }: BrandMarkIconProps) {
+export function BrandMarkIcon({ className, width = 42, height = 42 }: BrandMarkIconProps) {
   return <BrandMark className={className} width={width} height={height} />;
 }

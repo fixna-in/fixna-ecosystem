@@ -6,6 +6,7 @@ import { navigation } from "@/content/navigation";
 import { productLinks } from "@/lib/product-links";
 import { FixnaBrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@fixna/design-system";
+import { ContactLink } from "@/components/contact-link";
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -16,14 +17,18 @@ export function Header() {
         <Link className="brand" href="/" aria-label="Fixna home" onClick={() => setMobileOpen(false)}>
           <FixnaBrandMark />
           <span className="brand-wordmark" aria-hidden="true">
-            <span>Fixna</span>
+            <span>FIXNA TECH</span>
           </span>
         </Link>
 
         <nav className="main-nav" aria-label="Primary navigation">
-          {navigation.map((item) => (
-            <Link key={item.href} href={item.href}>{item.label}</Link>
-          ))}
+          {navigation.map((item) =>
+            item.href === "/contact" ? (
+              <ContactLink key={item.href}>{item.label}</ContactLink>
+            ) : (
+              <Link key={item.href} href={item.href}>{item.label}</Link>
+            ),
+          )}
           <Link className="button button-secondary nav-login" href="/login">Login</Link>
           <Link className="button button-primary nav-signup" href="/signup">Sign Up</Link>
           <ThemeToggle className="theme-toggle" label="Toggle color theme" />
@@ -44,11 +49,17 @@ export function Header() {
 
       {mobileOpen && (
         <nav className="mobile-nav" aria-label="Mobile navigation">
-          {navigation.map((item) => (
-            <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}>
-              {item.label}
-            </Link>
-          ))}
+          {navigation.map((item) =>
+            item.href === "/contact" ? (
+              <ContactLink key={item.href} onClick={() => setMobileOpen(false)}>
+                {item.label}
+              </ContactLink>
+            ) : (
+              <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}>
+                {item.label}
+              </Link>
+            ),
+          )}
           <div className="mobile-auth-buttons" style={{ display: "flex", gap: "0.5rem", margin: "0.5rem 0" }}>
             <Link className="button button-secondary mobile-login" href="/login" onClick={() => setMobileOpen(false)} style={{ flex: 1 }}>
               Login

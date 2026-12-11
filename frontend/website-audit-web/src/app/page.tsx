@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Audit, AuditJob, getJob, listAudits, submitJob, terminal } from '@/lib/website-audit-api';
 import { ThemeToggle } from '@fixna/design-system';
+import { BrandMark } from '@fixna/brand';
 import { API_BASE } from '@/lib/api-client';
 import { createCentralAuthClient, globalLogout } from '@/lib/sso';
 
@@ -96,7 +97,7 @@ export default function Dashboard() {
     <main className="min-h-screen">
       <header className="border-b border-border bg-surface">
         <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center gap-3">
-          <span className="text-xl font-bold text-foreground">Fixna Website Audit</span>
+          <span className="inline-flex items-center gap-2 text-xl font-bold text-foreground"><BrandMark width={32} height={32} /><span>Fixna Website Audit</span></span>
           <div className="flex items-center gap-3">
             <ThemeToggle className="theme-toggle" label="Toggle color theme" />
             <button

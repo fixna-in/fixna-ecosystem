@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FixnaBrandMark } from "@/components/brand-mark";
+import { ContactLink } from "@/components/contact-link";
 import { productLinks } from "@/lib/product-links";
 
 export function Footer() {
@@ -33,7 +34,7 @@ export function Footer() {
             <li><Link href="/technology">Technology</Link></li>
             <li><Link href="/industries">Industries</Link></li>
             <li><Link href="/products">Products</Link></li>
-            <li><Link href="/contact">Start a conversation</Link></li>
+            <li><ContactLink>Start a conversation</ContactLink></li>
           </ul>
         </div>
 
@@ -42,7 +43,7 @@ export function Footer() {
           <ul className="footer-nav">
             <li><Link href="/about">About</Link></li>
             <li><Link href="/industries">Industries</Link></li>
-            <li><Link href="/contact">Contact</Link></li>
+            <li><ContactLink>Contact</ContactLink></li>
           </ul>
         </div>
       </div>

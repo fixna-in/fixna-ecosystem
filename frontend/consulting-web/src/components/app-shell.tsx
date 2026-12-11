@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <a className="skip-link" href="#main-content">Skip to content</a>
         <header className="public-header">
           <Link className="brand" href="/" aria-label="FIXNA TECH home">
-            <BrandMarkIcon width={38} height={40} />
+            <BrandMarkIcon width={38} height={38} />
             <span className="brand-wordmark">FIXNA<span>TECH</span></span>
           </Link>
           <nav aria-label="Public navigation">
@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
         <Link className="brand" href="/" aria-label="FIXNA TECH home">
-          <BrandMarkIcon width={38} height={40} />
+          <BrandMarkIcon width={38} height={38} />
           <span className="brand-wordmark">FIXNA<span>TECH</span></span>
         </Link>
         <p className="workspace-label">Consultant workspace</p>

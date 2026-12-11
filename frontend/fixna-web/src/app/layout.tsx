@@ -4,6 +4,7 @@ import { PageShell } from "@/components/page-shell";
 import { siteUrl } from "@/lib/site-url";
 import { ThemeProvider } from "@fixna/design-system";
 import { themeInitScript } from "@fixna/design-system/theme";
+import Script from "next/script";
 import { Analytics } from '@vercel/analytics/next';
 import "@fixna/design-system/tokens.css";
 import "./design-system.css";
@@ -74,11 +75,14 @@ const structuredData = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Apply the persisted/system theme before paint to avoid a flash. */}
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
       <body>
+        {/* Apply the persisted/system theme before paint to avoid a flash.
+            Loaded via next/script (beforeInteractive) so it is emitted into
+            the initial <head> HTML and runs before hydration — a raw
+            <script> rendered by React is never executed by the browser. */}
+        <Script id="fixna-theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

@@ -49,12 +49,34 @@ export function ThemeProvider({
   children,
   defaultPreference,
 }: ThemeProviderProps) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(() =>
-    defaultPreference ?? readStoredPreference(),
-  );
+  // Hydration-safe initial state: the server cannot read localStorage or the
+  // OS color-scheme, so it always renders the "system" defaults below. The
+  // client must start from the SAME defaults — initializing state from
+  // localStorage/window.matchMedia during the first client render makes the
+  // hydrated tree (e.g. ThemeToggle's icon/aria-label) differ from the
+  // server HTML whenever the stored/OS theme is dark, which React reports as
+  // a hydration failure and regenerates the tree. The persisted/OS theme is
+  // then applied in the mount effect; the no-flash inline script
+  // (themeInitScript) has already set the correct data-theme on <html>
+  // before first paint, so this does not reintroduce a theme flash.
+  const initialPreference = defaultPreference ?? "system";
+  const [preference, setPreferenceState] = useState<ThemePreference>(initialPreference);
   const [resolved, setResolved] = useState<ResolvedTheme>(() =>
-    resolveTheme(defaultPreference ?? readStoredPreference()),
+    initialPreference === "system" ? "light" : initialPreference,
   );
+
+  // Adopt the persisted preference (or an explicit default from props) once
+  // mounted. Runs before the OS-following effect below and before paint of
+  // interactive content because it is declared first.
+  useEffect(() => {
+    if (defaultPreference) {
+      setResolved(resolveTheme(defaultPreference));
+      return;
+    }
+    const stored = readStoredPreference();
+    setPreferenceState(stored);
+    setResolved(resolveTheme(stored));
+  }, [defaultPreference]);
 
   // Apply the resolved theme whenever it changes.
   useEffect(() => {

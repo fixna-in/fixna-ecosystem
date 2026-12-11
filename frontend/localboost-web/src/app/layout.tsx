@@ -9,6 +9,7 @@ import "./globals.css";
 import "./product.css";
 import "./workspace.css";
 import "./responsive.css";
+import Script from "next/script";
 import { Providers } from "./providers";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -20,6 +21,10 @@ export const metadata: Metadata = {
   description:
     "Enterprise architecture, Kafka, Spring Boot, GenAI and local advertising orchestration.",
   applicationName: "FIXNA TECH LocalBoost",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/apple-icon.svg",
+  },
 };
 
 export const viewport: Viewport = {
@@ -33,11 +38,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Apply the persisted/system theme before paint to avoid a flash. */}
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
       <body>
+        {/* Apply the persisted/system theme before paint to avoid a flash.
+            Loaded via next/script (beforeInteractive) so it is emitted into
+            the initial <head> HTML and runs before hydration — a raw
+            <script> rendered by React is never executed by the browser. */}
+        <Script id="fixna-theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
         <ThemeProvider>
           <Providers>
             <AppShell>{children}</AppShell>

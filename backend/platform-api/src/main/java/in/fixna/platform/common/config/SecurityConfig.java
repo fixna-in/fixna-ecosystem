@@ -27,10 +27,14 @@ import in.fixna.platform.identity.session.SessionProperties;
  * The single security filter chain for the consolidated platform-api.
  *
  * <p>Replaces the per-API SecurityConfig beans. Public surface is kept to
- * identity signup/login, contact submission, and health/docs (documented in
+ * identity signup/login and health/docs (documented in
  * {@code PLATFORM_API_ARCHITECTURE.md}); everything under {@code /api/v1/**}
- * otherwise requires authentication. Product modules still enforce their own
- * tenant/RBAC rules — authentication here never implies product access.
+ * otherwise requires authentication. That includes contact submission
+ * ({@code POST /api/v1/contact}): only users with an active central session
+ * may submit an enquiry — the corporate site gates its UI the same way, and
+ * this rule is the server-side enforcement. Product modules still enforce
+ * their own tenant/RBAC rules — authentication here never implies product
+ * access.
  */
 @Configuration
 @EnableConfigurationProperties({JwtProperties.class, SessionProperties.class})
@@ -88,7 +92,12 @@ public class SecurityConfig {
 
                                 // Unauthenticated public surfaces
                                 "/api/v1/consulting/public/**",
-                                "/api/v1/contact",
+                                // NOTE: /api/v1/contact is intentionally NOT
+                                // public — contact submissions require an
+                                // active central session (logged-in-only gate,
+                                // enforced here + in the corporate-site BFF).
+                                // It falls through to the authenticated
+                                // /api/v1/** matcher below.
                                 // Product discovery (registry display fields only;
                                 // the /{code}/access sub-resource stays authenticated)
                                 "/api/v1/platform/products",

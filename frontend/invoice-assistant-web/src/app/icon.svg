@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-label="FIXNA TECH">
+  <defs>
+    <radialGradient id="fixna-brand-bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#2a4b9b"/>
+      <stop offset="45%" stop-color="#16295e"/>
+      <stop offset="78%" stop-color="#0b1533"/>
+      <stop offset="100%" stop-color="#060a1c"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="50" r="48" fill="url(#fixna-brand-bg)" stroke="#2f6bff" stroke-width="3"/>
+  <circle cx="50" cy="50" r="43" fill="none" stroke="#5b84c8" stroke-opacity="0.55" stroke-width="1.2"/>
+  <path d="M27 35h18v6.5H34.5V47H43v6H34.5v11H27Z" fill="#fff"/>
+  <path d="M48 35h19.5v6.5H61V64h-7V41.5h-6Z" fill="#fff"/>
+  <circle cx="46.5" cy="27" r="7" fill="#ff9f1a" opacity="0.25"/>
+  <path d="M46.5 31.5v4.5" stroke="#ff9f1a" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="46.5" cy="27" r="5" fill="#ff9f1a"/>
+  <circle cx="46.5" cy="27" r="2.1" fill="#fff"/>
+</svg>

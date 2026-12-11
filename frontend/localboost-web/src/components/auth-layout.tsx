@@ -10,7 +10,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       <div className="orbit-art" aria-hidden="true">
         <div className="orbit-ring ring-one" />
         <div className="orbit-ring ring-two" />
-        <BrandMarkIcon className="orbit-core" width={67} height={70} />
+        <BrandMarkIcon className="orbit-core" width={67} height={67} />
         <span className="orbit-label orbit-label-one">◎ Enterprise Architecture</span>
         <span className="orbit-label orbit-label-two">↗ Spring Boot & GenAI</span>
         <span className="orbit-dot" />

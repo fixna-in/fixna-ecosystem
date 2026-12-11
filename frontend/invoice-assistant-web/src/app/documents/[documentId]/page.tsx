@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { BrandMark } from '@fixna/brand';
 import { useParams, useRouter } from 'next/navigation';
 import {
   InvoiceExtraction,
@@ -177,8 +178,9 @@ export default function DocumentDetail() {
     <main className="min-h-screen">
       <header className="border-b border-border bg-surface">
         <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
-          <Link href="/" className="text-xl font-bold text-foreground">
-            Fixna Invoice Assistant
+          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold text-foreground">
+            <BrandMark width={32} height={32} />
+            <span>Fixna Invoice Assistant</span>
           </Link>
           <button
             onClick={onDownloadOriginal}

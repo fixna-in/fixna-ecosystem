@@ -3,8 +3,16 @@
  *
  * A submission is only ever claimed as "recorded" (it is appended to the
  * enquiry sheet), never as "emailed". Failure modes map to the standard
- * outcomes: 400 validation, 429 rate limit, 503 misconfiguration/unavailable,
- * 502 storage failure. No internal error details leave the server.
+ * outcomes: 401 unauthenticated (logged-in-only gate), 400 validation,
+ * 429 rate limit, 503 misconfiguration/unavailable, 502 storage failure.
+ * No internal error details leave the server.
+ *
+ * Logged-in-only policy: submissions require an ACTIVE central session.
+ * The `isAuthenticated` dependency (wired in route.ts to a platform-api
+ * `/me` probe with the forwarded FIXNA_SESSION cookie) is checked FIRST,
+ * before rate limiting, body parsing, and storage — an unauthenticated
+ * request never reaches the sheet. platform-api enforces the same rule on
+ * `POST /api/v1/contact` (SecurityConfig no longer permits it anonymously).
  */
 
 export type ContactSubmission = {
@@ -101,6 +109,13 @@ export type ContactHandlerDeps = {
   appendRow: (row: string[]) => Promise<void>;
   /** False when storage is not configured (env vars missing). */
   isConfigured: () => boolean;
+  /**
+   * Logged-in-only gate: true only when the request carries an active
+   * central session. Optional for backwards-compatible unit tests; the
+   * production route always wires it. Fail-closed: anything other than an
+   * explicit `true` is treated as unauthenticated.
+   */
+  isAuthenticated?: (request: Request) => Promise<boolean>;
   /** Sliding-window rate limiter hook; returns false when over quota. */
   consumeRateLimit?: (clientKey: string) => boolean;
   now?: () => Date;
@@ -118,6 +133,21 @@ export function createContactHandler(deps: ContactHandlerDeps) {
   return async function handle(request: Request): Promise<Response> {
     if (request.method !== "POST") {
       return json(405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+    }
+
+    // Logged-in-only gate: only users with an active central session may
+    // submit. Checked before everything else (including the storage
+    // configuration probe) so anonymous traffic learns nothing about the
+    // form's backend and never consumes rate-limit quota or storage.
+    if (deps.isAuthenticated) {
+      const authenticated = await deps.isAuthenticated(request).catch(() => false);
+      if (!authenticated) {
+        return json(401, {
+          ok: false,
+          code: "AUTH_REQUIRED",
+          message: "Please log in first — only signed-in users can contact us.",
+        });
+      }
     }
 
     if (!deps.isConfigured()) {

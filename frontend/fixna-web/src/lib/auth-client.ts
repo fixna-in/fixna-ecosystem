@@ -6,6 +6,149 @@ import type {
   SignUpInput,
 } from "./auth-contract";
 
+/* ------------------------------------------------------------------ *
+ * Google Identity Services (GIS) — singleton loader + popup flow.
+ * Loaded/initialized ONCE per page load; repeated clicks reuse it.
+ * ------------------------------------------------------------------ */
+
+type GoogleAuthResult = { ok: true } | { ok: false; code: string; message: string };
+
+type GoogleAccountsId = {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: { credential?: string }) => void;
+    ux_mode?: "popup" | "redirect";
+    auto_select?: boolean;
+    cancel_on_tap_outside?: boolean;
+  }) => void;
+  prompt: (listener?: (notification: { isNotDisplayed?: () => boolean; isSkippedMoment?: () => boolean }) => void) => void;
+  renderButton: (parent: HTMLElement, options: Record<string, unknown>) => void;
+  disableAutoSelect?: () => void;
+};
+
+type GoogleGlobal = { accounts: { id: GoogleAccountsId } };
+
+async function exchangeGoogleCredential(credential: string): Promise<GoogleAuthResult> {
+  try {
+    const res = await fetch("/api/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ credential }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+    if (!res.ok) {
+      return { ok: false, code: data.code ?? "GOOGLE_AUTH_FAILED", message: data.message ?? "Google sign-in failed. Please try again." };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, code: "NETWORK_ERROR", message: "Network error. Please check your connection." };
+  }
+}
+
+let googleIdPromise: Promise<{ openAccountChooser: () => Promise<GoogleAuthResult> }> | null = null;
+
+function loadGoogleIdentityServices(
+  clientId: string,
+): Promise<{ openAccountChooser: () => Promise<GoogleAuthResult> }> {
+  if (googleIdPromise) return googleIdPromise;
+
+  googleIdPromise = new Promise((resolve, reject) => {
+    const win = window as unknown as { google?: GoogleGlobal; __fixnaGooglePending?: ((r: GoogleAuthResult) => void) | null };
+
+    win.__fixnaGooglePending = null;
+
+    const handleCredential = async (credential?: string) => {
+      const pending = win.__fixnaGooglePending;
+      win.__fixnaGooglePending = null;
+      if (!pending) return;
+      if (!credential) {
+        pending({ ok: false, code: "GOOGLE_AUTH_FAILED", message: "Google sign-in failed. Please try again." });
+        return;
+      }
+      pending(await exchangeGoogleCredential(credential));
+    };
+
+    const setup = () => {
+      const googleId = win.google?.accounts.id;
+      if (!googleId) {
+        reject(new Error("Google Identity Services unavailable"));
+        return;
+      }
+      googleId.initialize({
+        client_id: clientId,
+        callback: (response) => {
+          void handleCredential(response.credential);
+        },
+        ux_mode: "popup",
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
+
+      // Hidden node hosting Google's own rendered button; clicking it opens
+      // the full account-chooser popup (the Nitmonk behaviour).
+      const host = document.createElement("div");
+      host.setAttribute("aria-hidden", "true");
+      host.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;";
+      document.body.appendChild(host);
+      googleId.renderButton(host, { type: "standard", theme: "outline", size: "large", text: "continue_with" });
+      const renderedButton = host.querySelector<HTMLElement>("button, [role='button']");
+
+      resolve({
+        openAccountChooser: () =>
+          new Promise<GoogleAuthResult>((chooserResolve) => {
+            win.__fixnaGooglePending = chooserResolve;
+            let settledByPrompt = false;
+            try {
+              googleId.prompt((notification) => {
+                const suppressed =
+                  (typeof notification?.isNotDisplayed === "function" && notification.isNotDisplayed()) ||
+                  (typeof notification?.isSkippedMoment === "function" && notification.isSkippedMoment());
+                if (suppressed && !settledByPrompt) {
+                  settledByPrompt = true;
+                  // One Tap suppressed (recent sign-out, cooldown, FedCM):
+                  // fall back to the rendered-button account chooser popup.
+                  if (renderedButton) {
+                    renderedButton.click();
+                  } else {
+                    win.__fixnaGooglePending = null;
+                    chooserResolve({ ok: false, code: "GOOGLE_AUTH_FAILED", message: "Google sign-in could not be started. Please try again." });
+                  }
+                }
+              });
+            } catch {
+              if (renderedButton) {
+                renderedButton.click();
+              } else {
+                win.__fixnaGooglePending = null;
+                chooserResolve({ ok: false, code: "GOOGLE_AUTH_FAILED", message: "Google sign-in could not be started. Please try again." });
+              }
+            }
+          }),
+      });
+    };
+
+    if (win.google?.accounts.id) {
+      setup();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = setup;
+    script.onerror = () => reject(new Error("Failed to load Google Identity Services"));
+    document.head.appendChild(script);
+  });
+
+  // Allow a retry after a transient load failure instead of caching rejection.
+  googleIdPromise.catch(() => {
+    googleIdPromise = null;
+  });
+
+  return googleIdPromise;
+}
+
+
 export const apiAuthClient: AuthClient = {
   async signIn(input: SignInInput): Promise<AuthResult> {
     try {
@@ -83,71 +226,32 @@ export const apiAuthClient: AuthClient = {
   },
 
   /**
-   * Google sign-in: loads Google Identity Services with the existing OAuth
-   * client id, obtains an ID-token credential, and posts it to the BFF
-   * which forwards it to platform-api for JWKS verification + session mint.
+   * Google sign-in (Gmail), Nitmonk-style: Google Identity Services is loaded
+   * and initialized ONCE (popup mode); each click opens Google's account-
+   * chooser popup (`Choose an account … to continue to …`), the returned ID
+   * token is posted to the BFF, which forwards it to platform-api for JWKS
+   * verification + central session mint. Falls back to a rendered GIS button
+   * click when One Tap `prompt()` is suppressed by the browser.
    */
   async signInWithGoogle(credential?: string) {
     if (credential) {
-      try {
-        const res = await fetch("/api/auth/google", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ credential }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          return { ok: false as const, code: data.code ?? "GOOGLE_AUTH_FAILED", message: data.message ?? "Google Sign-In is not available." };
-        }
-        return { ok: true as const };
-      } catch {
-        return { ok: false as const, code: "NETWORK_ERROR", message: "Network error. Please check your connection." };
-      }
+      return exchangeGoogleCredential(credential);
     }
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId || typeof window === "undefined") {
-      return { ok: false as const, code: "OAUTH_NOT_CONFIGURED", message: "Google Sign-In is not configured on this environment." };
+      return {
+        ok: false as const,
+        code: "OAUTH_NOT_CONFIGURED",
+        message:
+          "Google sign-in is not configured on this environment. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID (see frontend/fixna-web/.env.example) and restart.",
+      };
     }
-    return new Promise<{ ok: true } | { ok: false; code: string; message: string }>((resolve) => {
-      const finish = (value: { ok: true } | { ok: false; code: string; message: string }) => resolve(value);
-      const globalWindow = window as unknown as {
-        google?: { accounts: { id: { initialize: (cfg: unknown) => void; prompt: () => void } } };
-      };
-      const renderFallback = () => finish({ ok: false, code: "GOOGLE_AUTH_FAILED", message: "Google Sign-In could not be loaded." });
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.onload = () => {
-        try {
-          globalWindow.google?.accounts.id.initialize({
-            client_id: clientId,
-            callback: async (response: { credential?: string }) => {
-              if (!response.credential) {
-                finish({ ok: false, code: "GOOGLE_AUTH_FAILED", message: "Google sign-in failed." });
-                return;
-              }
-              const res = await fetch("/api/auth/google", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-                body: JSON.stringify({ credential: response.credential }),
-              });
-              if (res.ok) finish({ ok: true });
-              else {
-                const data = (await res.json().catch(() => ({}))) as { message?: string; code?: string };
-                finish({ ok: false, code: data.code ?? "GOOGLE_AUTH_FAILED", message: data.message ?? "Google sign-in failed." });
-              }
-            },
-          });
-          globalWindow.google?.accounts.id.prompt();
-        } catch {
-          renderFallback();
-        }
-      };
-      script.onerror = renderFallback;
-      document.head.appendChild(script);
-    });
+    try {
+      const googleId = await loadGoogleIdentityServices(clientId);
+      return await googleId.openAccountChooser();
+    } catch {
+      return { ok: false as const, code: "GOOGLE_AUTH_FAILED" as const, message: "Google sign-in could not be started. Please try again." };
+    }
   },
 };
 

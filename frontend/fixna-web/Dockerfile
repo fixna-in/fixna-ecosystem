@@ -4,12 +4,15 @@
 # Run:   docker run --rm -p 3000:3000 fixna-web   (PORT env overrides 3000)
 
 ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
 FROM node:22-alpine AS builder
 WORKDIR /app
 
 ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
 
 # Copy package manifests across the monorepo first so npm workspaces can link correctly.
 COPY package.json package-lock.json ./

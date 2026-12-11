@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Audit, AuditCheck, fetchReportBlob, getAudit, suggestFixes } from '@/lib/website-audit-api';
 import { ThemeToggle } from '@fixna/design-system';
+import { BrandMark } from '@fixna/brand';
 import { API_BASE } from '@/lib/api-client';
 import { createCentralAuthClient } from '@/lib/sso';
 
@@ -117,8 +118,9 @@ export default function AuditDetail() {
     <main className="min-h-screen">
       <header className="border-b border-border bg-surface">
         <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center gap-3">
-          <Link href="/" className="text-xl font-bold text-foreground">
-            Fixna Website Audit
+          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold text-foreground">
+            <BrandMark width={32} height={32} />
+            <span>Fixna Website Audit</span>
           </Link>
           <div className="flex items-center gap-3">
             <ThemeToggle className="theme-toggle" label="Toggle color theme" />
