@@ -9,19 +9,27 @@ import {
   useState,
 } from "react";
 import {
+  me as meCall,
   login as loginCall,
-  logout as logoutCall,
-  refreshSession,
   register as registerCall,
-  type AuthResponse,
   type LoginInput,
+  type Me,
   type RegisterInput,
 } from "@/lib/auth-api";
-import { setAccessToken } from "@/lib/api-client";
+import { API_BASE } from "@/lib/api-client";
+import { globalLogout } from "@/lib/sso";
 import { watchAuthState } from "@fixna/auth-client";
 
+/**
+ * Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 6): the only credential
+ * is the HttpOnly FIXNA_SESSION cookie issued by /api/v1/platform/auth/**.
+ * No staff module tokens are stored or sent; product authorization is
+ * resolved server-side per request from the central entitlement. Session
+ * state is the consulting /me profile (central platform.users row).
+ */
 type AuthState = {
-  session: AuthResponse | null;
+  session: Me | null;
+  user: Me | null;
   initialized: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
@@ -31,62 +39,46 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<AuthResponse | null>(null);
+  const [session, setSession] = useState<Me | null>(null);
   const [initialized, setInitialized] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const stored =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem("fixna.consulting.refreshToken")
-        : null;
-    if (!stored) {
+  const fetchSession = useCallback(async () => {
+    try {
+      setSession(await meCall());
+    } catch {
+      setSession(null);
+    } finally {
       setInitialized(true);
-      return;
     }
-    refreshSession()
-      .then((s) => {
-        if (!cancelled) setSession(s);
-      })
-      .catch(() => {
-        setAccessToken(null);
-        if (typeof window !== "undefined") {
-          window.localStorage.removeItem("fixna.consulting.refreshToken");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setInitialized(true);
-      });
+  }, []);
+
+  useEffect(() => {
+    void fetchSession();
     const unwatch = watchAuthState(() => {
       // Global logout from another Fixna tab: drop cached identity now;
       // the server already rejects the revoked session.
-      setAccessToken(null);
       setSession(null);
-      if (typeof window !== "undefined") {
-        window.localStorage.removeItem("fixna.consulting.refreshToken");
-      }
     });
-    return () => {
-      cancelled = true;
-      unwatch();
-    };
-  }, []);
+    return unwatch;
+  }, [fetchSession]);
 
   const login = useCallback(async (input: LoginInput) => {
-    setSession(await loginCall(input));
-  }, []);
+    await loginCall(input);
+    await fetchSession();
+  }, [fetchSession]);
 
   const register = useCallback(async (input: RegisterInput) => {
-    setSession(await registerCall(input));
-  }, []);
+    await registerCall(input);
+    await fetchSession();
+  }, [fetchSession]);
 
   const logout = useCallback(async () => {
-    await logoutCall();
+    await globalLogout(API_BASE);
     setSession(null);
   }, []);
 
   const value = useMemo(
-    () => ({ session, initialized, login, register, logout }),
+    () => ({ session, user: session, initialized, login, register, logout }),
     [session, initialized, login, register, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

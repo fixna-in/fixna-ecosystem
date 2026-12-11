@@ -44,7 +44,7 @@ public class LocalTestDataSeeder implements ApplicationRunner {
             throw new IllegalStateException("Test data seeding requires only the local profile");
         }
         Boolean exists = jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM users WHERE email = :email)",
+                "SELECT EXISTS (SELECT 1 FROM platform.users WHERE email = :email)",
                 Map.of("email", "owner@example.com"), Boolean.class);
         if (Boolean.TRUE.equals(exists)) {
             LOG.info("operation=local_test_seed status=skipped reason=account_exists");

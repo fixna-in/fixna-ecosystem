@@ -12,16 +12,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 
 import in.fixna.platform.common.tenant.TenantContext;
 import in.fixna.platform.common.web.FixnaException;
+import in.fixna.platform.identity.model.CentralTenant;
+import in.fixna.platform.identity.repository.CentralTenantRepository;
+import in.fixna.platform.localboost.admin.PlatformAdminGate;
 import in.fixna.platform.tenant.MembershipRole;
-import in.fixna.platform.localboost.tenant.Tenant;
-import in.fixna.platform.localboost.tenant.TenantRepository;
-import in.fixna.platform.localboost.tenant.TenantType;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,25 +30,26 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * WF09 audit viewer: regular tenants only see their own rows; INTERNAL
- * tenants may inspect any tenant after the platform gate; action filter and
- * metadata JSON mapping are correct.
+ * WF09 audit viewer (fully-central, Chunk 5): regular tenants only see their
+ * own rows; allowlisted platform-admin tenants may inspect any tenant after
+ * the gate; action filter and metadata JSON mapping are correct.
  */
 @ExtendWith(MockitoExtension.class)
 class AuditViewerServiceTest {
 
     @Mock AuditLogRepository logs;
-    @Mock TenantRepository tenants;
+    @Mock CentralTenantRepository tenants;
 
     private AuditViewerService service;
     private final UUID tenantA = UUID.randomUUID();
     private final UUID tenantB = UUID.randomUUID();
-    private final UUID internalTenant = UUID.randomUUID();
+    private final UUID adminTenant = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
 
     @BeforeEach
     void setUp() {
-        service = new AuditViewerService(logs, tenants);
+        PlatformAdminGate gate = new PlatformAdminGate(tenants, "fixna-admin");
+        service = new AuditViewerService(logs, gate);
     }
 
     @AfterEach
@@ -65,11 +65,9 @@ class AuditViewerServiceTest {
         return row;
     }
 
-    private Tenant tenant(TenantType type) {
-        Tenant tenant = new Tenant();
-        tenant.setId(UUID.randomUUID());
-        tenant.setTenantType(type);
-        return tenant;
+    private CentralTenant centralTenant(UUID id, String code) {
+        return CentralTenant.builder().id(id).tenantCode(code).tenantName("T")
+                .status(CentralTenant.STATUS_ACTIVE).build();
     }
 
     @Test
@@ -97,9 +95,9 @@ class AuditViewerServiceTest {
     }
 
     @Test
-    void nonInternalTenantForbiddenFromAdminView() {
+    void nonAdminTenantForbiddenFromAdminView() {
         TenantContext.set(tenantB, userId, MembershipRole.TENANT_OWNER);
-        when(tenants.findById(tenantB)).thenReturn(Optional.of(tenant(TenantType.SMB)));
+        when(tenants.findById(tenantB)).thenReturn(Optional.of(centralTenant(tenantB, "demo-smb")));
 
         assertThatThrownBy(() -> service.listForTenant(tenantA, null, 0, 20))
                 .isInstanceOf(FixnaException.class)
@@ -108,9 +106,10 @@ class AuditViewerServiceTest {
     }
 
     @Test
-    void internalTenantAllowedToAdminView() {
-        TenantContext.set(internalTenant, userId, MembershipRole.TENANT_OWNER);
-        when(tenants.findById(internalTenant)).thenReturn(Optional.of(tenant(TenantType.INTERNAL)));
+    void adminTenantAllowedToAdminView() {
+        TenantContext.set(adminTenant, userId, MembershipRole.TENANT_OWNER);
+        when(tenants.findById(adminTenant))
+                .thenReturn(Optional.of(centralTenant(adminTenant, "fixna-admin")));
         when(logs.findByTenantId(eq(tenantA), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(java.util.List.of(log(tenantA))));
 

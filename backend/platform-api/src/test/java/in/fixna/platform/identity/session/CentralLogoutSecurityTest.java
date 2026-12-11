@@ -33,6 +33,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import in.fixna.platform.common.config.SecurityConfig;
 import in.fixna.platform.common.web.ApiAccessDeniedHandler;
+import in.fixna.platform.consulting.client.ClientPortalMembershipRepository;
 import in.fixna.platform.common.web.ApiAuthenticationEntryPoint;
 import in.fixna.platform.common.web.RequestIdFilter;
 import in.fixna.platform.common.web.SecurityHeadersFilter;
@@ -123,7 +124,12 @@ class CentralLogoutSecurityTest {
     @Import({SecurityConfig.class, CentralAuthController.class, JwtAuthenticationFilter.class,
             RequestIdFilter.class, SecurityHeadersFilter.class,
             ApiAuthenticationEntryPoint.class, ApiAccessDeniedHandler.class,
-            SessionAuthenticationFilter.class, CookieCsrfFilter.class})
+            SessionAuthenticationFilter.class, CookieCsrfFilter.class,
+            // Post-Chunk-1/2 SecurityConfig params (no central principal in
+            // these tests -> product-context filter is inert; rate limiter
+            // quota is high by default and routes here are not credential
+            // entry points except logout, limited but far under quota).
+            CentralAuthRateLimitFilter.class, CentralProductContextFilter.class})
     static class TestConfig {
         @Bean AuthService authService() { return mock(AuthService.class); }
         @Bean SessionService sessionService() { return mock(SessionService.class); }
@@ -140,6 +146,15 @@ class CentralLogoutSecurityTest {
         @Bean TenantService tenantService() { return mock(TenantService.class); }
         @Bean CentralAccessService accessService() { return mock(CentralAccessService.class); }
         @Bean SecurityAuditService audit() { return mock(SecurityAuditService.class); }
+        @Bean in.fixna.platform.identity.service.CentralSessionExchangeService centralSessionExchangeService() {
+            return mock(in.fixna.platform.identity.service.CentralSessionExchangeService.class);
+        }
+        // Chunk 7: CentralProductContextFilter also resolves the consulting
+        // portal ClientPortalMembership scope — inert in these tests (no
+        // central principal hits /consulting/portal/**), mock suffices.
+        @Bean ClientPortalMembershipRepository clientPortalMembershipRepository() {
+            return mock(ClientPortalMembershipRepository.class);
+        }
         @Bean JwtService jwtService() { return mock(JwtService.class); }
         @Bean JwtProperties jwtProperties() {
             return new JwtProperties("test-secret-that-is-long-enough-for-hs256-minimum-32bytes!!",

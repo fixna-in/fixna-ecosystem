@@ -2,13 +2,17 @@ package in.fixna.platform.localboost.tenant.dto;
 
 import java.util.UUID;
 
-import in.fixna.platform.localboost.tenant.Tenant;
-import in.fixna.platform.localboost.tenant.TenantType;
+import in.fixna.platform.identity.model.CentralTenant;
 
-/** Tenant response DTO. Never exposes other tenants. */
-public record TenantResponse(UUID id, String name, TenantType tenantType) {
+/**
+ * Tenant response DTO (fully-central auth, CENTRAL_AUTH_PROGRESS.md Chunk 5).
+ * Backed by the central {@code platform.tenants} row — never exposes module
+ * tenant rows or other tenants.
+ */
+public record TenantResponse(UUID id, String name, String tenantCode, String status) {
 
-    public static TenantResponse from(Tenant tenant) {
-        return new TenantResponse(tenant.getId(), tenant.getName(), tenant.getTenantType());
+    public static TenantResponse from(CentralTenant tenant) {
+        return new TenantResponse(
+                tenant.getId(), tenant.getTenantName(), tenant.getTenantCode(), tenant.getStatus());
     }
 }

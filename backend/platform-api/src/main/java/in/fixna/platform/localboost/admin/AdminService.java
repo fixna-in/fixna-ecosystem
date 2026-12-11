@@ -11,43 +11,53 @@ import org.springframework.transaction.annotation.Transactional;
 import in.fixna.platform.billing.PlanCode;
 import in.fixna.platform.billing.Subscription;
 import in.fixna.platform.billing.SubscriptionService;
-import in.fixna.platform.common.tenant.TenantContext;
 import in.fixna.platform.common.web.FixnaException;
-import in.fixna.platform.localboost.tenant.Tenant;
-import in.fixna.platform.localboost.tenant.TenantMembershipRepository;
-import in.fixna.platform.localboost.tenant.TenantRepository;
-import in.fixna.platform.localboost.tenant.TenantType;
+import in.fixna.platform.identity.model.CentralProduct;
+import in.fixna.platform.identity.model.CentralTenant;
+import in.fixna.platform.identity.model.CentralTenantMembership;
+import in.fixna.platform.identity.repository.CentralTenantMembershipRepository;
+import in.fixna.platform.identity.repository.CentralTenantRepository;
+import in.fixna.platform.identity.repository.UserRepository;
+import in.fixna.platform.identity.service.CentralAccessService;
 import in.fixna.platform.localboost.tenant.dto.MembershipResponse;
-import in.fixna.platform.localboost.user.UserRepository;
 
 /**
- * Platform administration service. Gated by INTERNAL tenant membership â€”
- * never by a client parameter or a tenant-membership role. Regular tenant
- * members (even TENANT_OWNER) cannot access these operations.
+ * Platform administration service (fully-central auth,
+ * CENTRAL_AUTH_PROGRESS.md Chunk 5). Gated by {@link PlatformAdminGate}
+ * (central tenant-code allowlist) — never by a client parameter or a tenant
+ * membership role. Tenant/member state is central {@code platform.*}.
  */
 @Service
 public class AdminService {
 
-    private final TenantRepository tenants;
-    private final TenantMembershipRepository memberships;
+    private static final String PRODUCT_CODE = "LOCALBOOST";
+
+    private final CentralTenantRepository tenants;
+    private final CentralTenantMembershipRepository memberships;
     private final UserRepository users;
+    private final CentralAccessService access;
+    private final PlatformAdminGate gate;
     private final SubscriptionService subscriptions;
 
     public AdminService(
-            TenantRepository tenants,
-            TenantMembershipRepository memberships,
+            CentralTenantRepository tenants,
+            CentralTenantMembershipRepository memberships,
             UserRepository users,
+            CentralAccessService access,
+            PlatformAdminGate gate,
             SubscriptionService subscriptions) {
         this.tenants = tenants;
         this.memberships = memberships;
         this.users = users;
+        this.access = access;
+        this.gate = gate;
         this.subscriptions = subscriptions;
     }
 
-    /** Lists tenants for operations support. INTERNAL members only. */
+    /** Lists central tenants for operations support. Platform admins only. */
     @Transactional(readOnly = true)
     public List<TenantSummary> listTenants(int page, int size) {
-        requirePlatformAdmin();
+        gate.requirePlatformAdmin();
         int safePage = Math.max(page, 0);
         int safeSize = size <= 0 ? 20 : Math.min(size, 100);
         return tenants.findAll(PageRequest.of(safePage, safeSize)).stream()
@@ -55,23 +65,26 @@ public class AdminService {
                 .toList();
     }
 
-    /** Lists memberships of any tenant. INTERNAL members only. */
+    /** Lists memberships of any central tenant. Platform admins only. */
     @Transactional(readOnly = true)
     public List<MembershipResponse> listMembers(UUID tenantId) {
-        requirePlatformAdmin();
+        gate.requirePlatformAdmin();
         if (tenantId == null) {
             throw new FixnaException("TENANT_REQUIRED", HttpStatus.BAD_REQUEST, "tenantId is required");
         }
+        CentralProduct product = access.requireProduct(PRODUCT_CODE);
         return memberships.findByTenantId(tenantId).stream()
                 .map(m -> MembershipResponse.of(
-                        m, users.findById(m.getUserId()).map(u -> u.getEmail()).orElse("unknown")))
+                        m,
+                        users.findById(m.getUserId()).map(u -> u.getEmail()).orElse("unknown"),
+                        CentralAccessService.highestRole(access.rolesFor(m.getId(), product.getId()))))
                 .toList();
     }
 
-    /** Sets any tenant's plan. INTERNAL members only; no payment provider. */
+    /** Sets any tenant's plan. Platform admins only; no payment provider. */
     @Transactional
     public Subscription updatePlan(UUID tenantId, String planCodeRaw) {
-        requirePlatformAdmin();
+        gate.requirePlatformAdmin();
         if (tenantId == null) {
             throw new FixnaException("TENANT_REQUIRED", HttpStatus.BAD_REQUEST, "tenantId is required");
         }
@@ -94,22 +107,10 @@ public class AdminService {
         }
     }
 
-    /** Fail-closed gate: caller must belong to an INTERNAL tenant. */
-    public void requirePlatformAdmin() {
-        var tenantId = TenantContext.requireTenantId();
-        var tenant = tenants.findById(tenantId)
-                .orElseThrow(() -> new FixnaException(
-                        "FORBIDDEN", HttpStatus.FORBIDDEN, "Platform admin access required"));
-        if (tenant.getTenantType() != TenantType.INTERNAL) {
-            throw new FixnaException(
-                    "FORBIDDEN", HttpStatus.FORBIDDEN, "Platform admin access required");
-        }
-    }
-
     /** Minimal tenant summary for platform admin listings. */
     public record TenantSummary(UUID id, String name) {
-        public static TenantSummary from(Tenant tenant) {
-            return new TenantSummary(tenant.getId(), tenant.getName());
+        public static TenantSummary from(CentralTenant tenant) {
+            return new TenantSummary(tenant.getId(), tenant.getTenantName());
         }
     }
 }

@@ -17,6 +17,8 @@ import in.fixna.platform.common.web.RequestIdFilter;
 import in.fixna.platform.common.web.SecurityHeadersFilter;
 import in.fixna.platform.identity.auth.JwtAuthenticationFilter;
 import in.fixna.platform.identity.auth.JwtProperties;
+import in.fixna.platform.identity.session.CentralAuthRateLimitFilter;
+import in.fixna.platform.identity.session.CentralProductContextFilter;
 import in.fixna.platform.identity.session.CookieCsrfFilter;
 import in.fixna.platform.identity.session.SessionAuthenticationFilter;
 import in.fixna.platform.identity.session.SessionProperties;
@@ -40,8 +42,10 @@ public class SecurityConfig {
             RequestIdFilter requestIdFilter,
             SecurityHeadersFilter securityHeadersFilter,
             JwtAuthenticationFilter jwtFilter,
+            CentralAuthRateLimitFilter centralAuthRateLimitFilter,
             SessionAuthenticationFilter sessionFilter,
             CookieCsrfFilter csrfFilter,
+            CentralProductContextFilter productContextFilter,
             ApiAuthenticationEntryPoint entryPoint,
             ApiAccessDeniedHandler deniedHandler) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
@@ -52,11 +56,21 @@ public class SecurityConfig {
                 .addFilterBefore(requestIdFilter, SecurityContextHolderFilter.class)
                 .addFilterBefore(securityHeadersFilter, RequestIdFilter.class)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                // Brute-force guard for the central credential surface
+                // (/api/v1/platform/auth/**); replaces the deleted per-module
+                // hospitality auth rate limiter (Chunk 2). Must be added AFTER
+                // JwtAuthenticationFilter is registered (addFilterBefore needs
+                // a registered anchor order); lands directly before it.
+                .addFilterBefore(centralAuthRateLimitFilter, JwtAuthenticationFilter.class)
                 // Central cookie SSO: consulted only when no Bearer token
                 // authenticated (Bearer always wins — existing clients keep
                 // working). CSRF Origin check then guards cookie mutations.
                 .addFilterAfter(sessionFilter, JwtAuthenticationFilter.class)
                 .addFilterAfter(csrfFilter, SessionAuthenticationFilter.class)
+                // Fully-central product authorization (after CSRF): a central
+                // principal on /api/v1/{module}/** gets its module TenantContext
+                // populated from the central entitlement (CENTRAL_AUTH_PROGRESS.md).
+                .addFilterAfter(productContextFilter, CookieCsrfFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 // Shared platform identity (corporate site)
@@ -65,23 +79,13 @@ public class SecurityConfig {
                                 // Central SSO entry points (session-minting)
                                 "/api/v1/platform/auth/login",
                                 "/api/v1/platform/auth/google",
-                                // Per-module public auth surface (register/login/refresh)
-                                "/api/v1/localboost/auth/register",
-                                "/api/v1/localboost/auth/login",
-                                "/api/v1/localboost/auth/refresh",
-                                "/api/v1/consulting/auth/register",
-                                "/api/v1/consulting/auth/login",
-                                "/api/v1/consulting/auth/refresh",
-                                "/api/v1/consulting/portal/auth/login",
-                                "/api/v1/hospitality/auth/register",
-                                "/api/v1/hospitality/auth/login",
-                                "/api/v1/hospitality/auth/refresh",
-                                "/api/v1/website-audit/auth/register",
-                                "/api/v1/website-audit/auth/login",
-                                "/api/v1/website-audit/auth/refresh",
-                                "/api/v1/invoice-assistant/auth/register",
-                                "/api/v1/invoice-assistant/auth/login",
-                                "/api/v1/invoice-assistant/auth/refresh",
+                                // Fully-central (Chunks 2–7): every product
+                                // auth surface (incl. the consulting portal
+                                // credential flow) is deleted, so no product
+                                // /auth/** permitAll exists anymore — enforced
+                                // by PublicEndpointComplianceTest. Login is
+                                // central-only via /api/v1/platform/auth/**.
+
                                 // Unauthenticated public surfaces
                                 "/api/v1/consulting/public/**",
                                 "/api/v1/contact",

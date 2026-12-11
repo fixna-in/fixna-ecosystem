@@ -8,12 +8,14 @@ import in.fixna.platform.common.web.FixnaException;
 import in.fixna.platform.tenant.MembershipRole;
 
 /**
- * Request-scoped tenant/user identity resolved from the authenticated JWT
- * (server-issued claims — never from client-supplied parameters).
+ * Request-scoped tenant/user identity for the hospitality module.
  *
- * <p>Populated by the security filter chain; every tenant-owned repository
- * call must resolve scope from here. Always cleared at the end of the
- * request by the authentication filter.
+ * <p>Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 2): populated
+ * per-request by {@code CentralProductContextFilter} with CENTRAL
+ * tenant/user ids and the entitlement-derived role — never from
+ * client-supplied parameters and never from a hospitality-module JWT.
+ * Every tenant-owned repository call must resolve scope from here. Always
+ * cleared at the end of the request by the central product context filter.
  */
 public final class TenantContext {
 

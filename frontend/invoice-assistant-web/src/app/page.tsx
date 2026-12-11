@@ -12,7 +12,7 @@ import {
 import { formatBytes } from '@/lib/display';
 import { ThemeToggle } from '@fixna/design-system';
 import { API_BASE } from '@/lib/api-client';
-import { globalLogout } from '@/lib/sso';
+import { createCentralAuthClient, globalLogout } from '@/lib/sso';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -36,11 +36,25 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem('accessToken')) {
-      router.replace('/login');
-      return;
-    }
-    refresh();
+    // Fully-central auth (Chunk 4): route guard probes the central session
+    // (FIXNA_SESSION cookie) instead of a stored module token.
+    let cancelled = false;
+    (async () => {
+      try {
+        const sess = await createCentralAuthClient(API_BASE).me();
+        if (cancelled) return;
+        if (!sess) {
+          router.replace('/login');
+          return;
+        }
+        await refresh();
+      } catch {
+        if (!cancelled) router.replace('/login');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [refresh, router]);
 
   const onUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -76,7 +90,8 @@ export default function Dashboard() {
 
   const signOut = async () => {
     // Global logout: revoke the central FIXNA_SESSION server-side first so
-    // every Fixna product rejects it, then clear module credentials.
+    // every Fixna product rejects it. Legacy module-token keys are cleared
+    // defensively for browsers upgrading from the module-auth era.
     await globalLogout(API_BASE);
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');

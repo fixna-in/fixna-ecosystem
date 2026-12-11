@@ -4,14 +4,7 @@ import { z } from "zod";
 /**
  * Versioned API client. All server communication goes through here so
  * request-id propagation and the standard error envelope stay consistent.
- * Base URL resolution: NEXT_PUBLIC_API_BASE_URL (canonical per .env.example)
- * falls back to legacy NEXT_PUBLIC_API_URL, then localhost default.
- * Consolidated platform-api serves this module under `/api/v1/localboost`:
- * the canonical value is `https://<api-host>/api/v1/localboost`. Legacy
- * `.../api` and `.../api/v1` values are upgraded by appending the missing
- * segments so old per-service env values keep working.
  */
-
 const MODULE_PREFIX = "/localboost";
 
 function resolveBaseUrl(): string {
@@ -26,7 +19,7 @@ function resolveBaseUrl(): string {
   return trimmed;
 }
 
-const API_BASE_URL = resolveBaseUrl();
+export const API_BASE = resolveBaseUrl();
 
 export const ApiErrorSchema = z.object({
   timestamp: z.string(),
@@ -60,30 +53,22 @@ export function toApiError(error: unknown): ApiError {
 }
 
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  // Send the central FIXNA_SESSION cookie (SSO) alongside any module Bearer
-  // token. Bearer still wins server-side; the cookie authenticates when no
-  // Bearer token is present (cross-product sessions).
+  baseURL: API_BASE,
+  // Cookie-only client (fully-central auth, CENTRAL_AUTH_PROGRESS.md Chunk 5).
+  // The FIXNA_SESSION cookie authenticates requests; there are no module
+  // Bearer tokens to attach or refresh, so a 401 simply propagates to callers.
   withCredentials: true,
   timeout: 15000,
   headers: { "Content-Type": "application/json" },
 });
 
-let accessToken: string | null = null;
-
-export function setAccessToken(token: string | null): void {
-  accessToken = token;
-}
-
-export function getAccessToken(): string | null {
-  return accessToken;
-}
-
 apiClient.interceptors.request.use((config) => {
-  if (accessToken) config.headers.set("Authorization", `Bearer ${accessToken}`);
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     config.headers.set("X-Request-Id", crypto.randomUUID());
   }
   return config;
 });
+
+export default apiClient;
+
 

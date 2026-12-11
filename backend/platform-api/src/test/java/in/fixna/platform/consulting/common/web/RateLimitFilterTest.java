@@ -20,8 +20,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * RateLimitFilter: scopes to the auth surface (including the client-portal
- * login), 429s over quota, safe under race.
+ * RateLimitFilter: scopes to the cross-module write routes, 429s over quota,
+ * safe under race. (The consulting portal-auth guard was removed in
+ * CENTRAL_AUTH_PROGRESS.md Chunk 7 — portal auth is fully central now.)
  */
 class RateLimitFilterTest {
 
@@ -38,30 +39,12 @@ class RateLimitFilterTest {
         RateLimitFilter filter = new RateLimitFilter(new RateLimiter(1, Duration.ofMinutes(1)));
         CountingChain chain = new CountingChain();
 
-        filter.doFilter(request("/api/v1/consulting/auth/login", "10.0.0.1"), new MockHttpServletResponse(), chain);
-        filter.doFilter(request("/api/v1/consulting/auth/login", "10.0.0.1"), new MockHttpServletResponse(), chain);
-        filter.doFilter(request("/api/v1/consulting/auth/login", "10.0.0.2"), new MockHttpServletResponse(), chain);
-        filter.doFilter(request("/api/v1/consulting/auth/refresh", "10.0.0.1"), new MockHttpServletResponse(), chain);
+        filter.doFilter(request("/api/v1/website-audit/website-audits/jobs", "10.0.0.1"), new MockHttpServletResponse(), chain);
+        filter.doFilter(request("/api/v1/website-audit/website-audits/jobs", "10.0.0.1"), new MockHttpServletResponse(), chain);
+        filter.doFilter(request("/api/v1/website-audit/website-audits/jobs", "10.0.0.2"), new MockHttpServletResponse(), chain);
+        filter.doFilter(request("/api/v1/invoice-assistant/invoices/123/documents", "10.0.0.1"), new MockHttpServletResponse(), chain);
 
         assertThat(chain.hits).isEqualTo(3);
-    }
-
-    @Test
-    void portalAuthLoginIsLimitedToo() throws Exception {
-        RateLimitFilter filter = new RateLimitFilter(new RateLimiter(1, Duration.ofMinutes(1)));
-        CountingChain chain = new CountingChain();
-
-        filter.doFilter(
-                request("/api/v1/consulting/portal/auth/login", "10.0.0.3"), new MockHttpServletResponse(), chain);
-        MockHttpServletResponse blocked = new MockHttpServletResponse();
-        filter.doFilter(request("/api/v1/consulting/portal/auth/login", "10.0.0.3"), blocked, chain);
-
-        assertThat(chain.hits).isEqualTo(1);
-        assertThat(blocked.getStatus()).isEqualTo(429);
-        assertThat(blocked.getHeader("Retry-After")).isNotNull();
-        JsonNode body = mapper.readTree(blocked.getContentAsByteArray());
-        assertThat(body.get("code").asText()).isEqualTo("RATE_LIMIT_EXCEEDED");
-        assertThat(body.get("path").asText()).isEqualTo("/api/v1/consulting/portal/auth/login");
     }
 
     @Test
@@ -69,9 +52,9 @@ class RateLimitFilterTest {
         RateLimitFilter filter = new RateLimitFilter(new RateLimiter(1, Duration.ofMinutes(1)));
         CountingChain chain = new CountingChain();
 
-        filter.doFilter(request("/api/v1/consulting/auth/login", "10.0.0.9"), new MockHttpServletResponse(), chain);
+        filter.doFilter(request("/api/v1/website-audit/website-audits/jobs", "10.0.0.9"), new MockHttpServletResponse(), chain);
         MockHttpServletResponse blocked = new MockHttpServletResponse();
-        filter.doFilter(request("/api/v1/consulting/auth/login", "10.0.0.9"), blocked, chain);
+        filter.doFilter(request("/api/v1/website-audit/website-audits/jobs", "10.0.0.9"), blocked, chain);
 
         assertThat(chain.hits).isEqualTo(1);
         assertThat(blocked.getStatus()).isEqualTo(429);
@@ -80,7 +63,7 @@ class RateLimitFilterTest {
         JsonNode body = mapper.readTree(blocked.getContentAsByteArray());
         assertThat(body.get("code").asText()).isEqualTo("RATE_LIMIT_EXCEEDED");
         assertThat(body.get("status").asInt()).isEqualTo(429);
-        assertThat(body.get("path").asText()).isEqualTo("/api/v1/consulting/auth/login");
+        assertThat(body.get("path").asText()).isEqualTo("/api/v1/website-audit/website-audits/jobs");
     }
 
     @Test
@@ -162,7 +145,7 @@ class RateLimitFilterTest {
                     ready.countDown();
                     start.await();
                     filter.doFilter(
-                            request("/api/v1/consulting/auth/login", "10.0.0.5"),
+                            request("/api/v1/website-audit/website-audits/jobs", "10.0.0.5"),
                             new MockHttpServletResponse(), chain);
                     return null;
                 });

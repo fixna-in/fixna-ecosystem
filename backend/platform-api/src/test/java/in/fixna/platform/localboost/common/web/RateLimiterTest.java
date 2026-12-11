@@ -30,13 +30,15 @@ class RateLimiterTest {
     }
 
     @Test
-    void windowExpiryResetsQuota() throws Exception {
-        RateLimiter limiter = new RateLimiter(1, Duration.ofMillis(50));
+    void windowExpiryResetsQuota() {
+        // Deterministic (Chunk 9): time is injected, never slept — the old
+        // Thread.sleep(80) against a 50 ms window flaked under CI load.
+        RateLimiter limiter = new RateLimiter(1, Duration.ofMinutes(1));
+        long t0 = 1_000_000_000L;
 
-        assertThat(limiter.allow("k")).isTrue();
-        assertThat(limiter.allow("k")).isFalse();
-        Thread.sleep(80);
-        assertThat(limiter.allow("k")).isTrue();
+        assertThat(limiter.allow("k", t0)).isTrue();
+        assertThat(limiter.allow("k", t0 + 1_000)).isFalse();
+        assertThat(limiter.allow("k", t0 + 60_000_000_000L + 1_000)).isTrue();
     }
 
     @Test

@@ -1,46 +1,53 @@
 package in.fixna.platform.hospitality.auth;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 import in.fixna.platform.common.web.FixnaException;
 import in.fixna.platform.hospitality.auth.dto.MeResponse;
+import in.fixna.platform.identity.controller.CurrentUserResolver;
+import in.fixna.platform.identity.model.User;
+import in.fixna.platform.identity.repository.UserRepository;
 import in.fixna.platform.tenant.MembershipRole;
 import in.fixna.platform.hospitality.tenant.TenantContext;
-import in.fixna.platform.hospitality.tenant.User;
-import in.fixna.platform.hospitality.tenant.UserRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/** Fully-central /me (Chunk 2): identity from platform.users, scope from TenantContext. */
 class MeControllerTest {
 
-    private final UserRepository users = mock(UserRepository.class);
-    private final MeController controller = new MeController(users);
+    private final UserRepository centralUsers = mock(UserRepository.class);
+    private final MeController controller = new MeController(centralUsers, new CurrentUserResolver());
 
     @AfterEach
     void clearTenantContext() {
         TenantContext.clear();
     }
 
+    private UsernamePasswordAuthenticationToken asUser(UUID userId) {
+        return new UsernamePasswordAuthenticationToken(userId.toString(), null, List.of());
+    }
+
     @Test
-    void returnsProfileFromJwtDerivedTenantScope() {
+    void returnsProfileFromCentralUserAndTenantScope() {
         UUID tenantId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         TenantContext.set(tenantId, userId, MembershipRole.TENANT_OWNER);
-        when(users.findById(userId)).thenReturn(Optional.of(User.builder()
+        when(centralUsers.findById(userId)).thenReturn(Optional.of(User.builder()
                 .id(userId)
                 .email("owner@example.com")
-                .firstName("Test")
-                .lastName("Owner")
+                .name("Test Owner")
                 .build()));
 
-        var response = controller.me();
+        var response = controller.me(asUser(userId));
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         MeResponse body = response.getBody();
@@ -57,9 +64,9 @@ class MeControllerTest {
     void failsNotFoundWhenUserWasDeleted() {
         UUID userId = UUID.randomUUID();
         TenantContext.set(UUID.randomUUID(), userId, MembershipRole.TENANT_VIEWER);
-        when(users.findById(userId)).thenReturn(Optional.empty());
+        when(centralUsers.findById(userId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(controller::me)
+        assertThatThrownBy(() -> controller.me(asUser(userId)))
                 .isInstanceOf(FixnaException.class)
                 .hasMessageContaining("User no longer exists");
     }

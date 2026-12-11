@@ -15,29 +15,29 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import in.fixna.platform.common.tenant.TenantContext;
 import in.fixna.platform.common.web.ApiError;
 import in.fixna.platform.common.web.FixnaException;
 import in.fixna.platform.common.web.RequestIdFilter;
-import in.fixna.platform.localboost.common.tenant.AuthenticatedUser;
-import in.fixna.platform.tenant.MembershipRole;
 import lombok.RequiredArgsConstructor;
 
 /**
  * Validates the platform Bearer token once per request — the single JWT
- * filter for the consolidated app (spec section 8). Tokens carrying
- * server-issued {@code tenantId}/{@code role} claims are delegated to the
- * module {@link TenantTokenAuthenticator} (when present), which re-checks
- * membership server-side and fails closed — the token alone never grants
- * product access. Authenticated tenant tokens also populate the shared
- * {@link TenantContext} and an {@link AuthenticatedUser} principal.
+ * filter for the consolidated app (spec section 8).
+ *
+ * <p>Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 8): every Bearer token
+ * is a central platform token; a valid one simply authenticates as the plain
+ * central userId principal ({@code ROLE_USER}, the cookie-session equivalent).
+ * The retired {@code TenantTokenAuthenticator} SPI (module tenant tokens,
+ * deleted with the last implementor in Chunk 7) and the generic
+ * tenant-claims path (deleted in Chunk 4) are gone — product access is never
+ * granted by this filter; it is resolved per-request downstream by
+ * {@code CentralProductContextFilter} from the central entitlement.
  */
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final java.util.List<TenantTokenAuthenticator> tenantAuthenticators;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -61,9 +61,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
             chain.doFilter(request, response);
         } catch (FixnaException ex) {
-            // Module authenticators fail closed with FixnaException (e.g. 403
-            // revoked membership). Render the standard envelope directly —
-            // @RestControllerAdvice does not see filter-phase exceptions.
+            // Fail closed with the standard envelope — @RestControllerAdvice
+            // does not see filter-phase exceptions.
             response.setStatus(ex.getStatus().value());
             response.setContentType("application/json");
             new com.fasterxml.jackson.databind.ObjectMapper()
@@ -76,36 +75,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             request.getRequestURI(),
                             org.slf4j.MDC.get(RequestIdFilter.REQUEST_ID_ATTRIBUTE)));
         } finally {
-            TenantContext.clear();
+            in.fixna.platform.common.tenant.TenantContext.clear();
             in.fixna.platform.consulting.tenancy.TenantContext.clear();
             SecurityContextHolder.clearContext();
         }
     }
 
     private void authenticate(String token) {
-        for (TenantTokenAuthenticator authenticator : tenantAuthenticators) {
-            UsernamePasswordAuthenticationToken authentication = authenticator.authenticate(token);
-            if (authentication != null) {
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-                return;
-            }
-        }
-        try {
-            var verified = jwtService.verify(token, "access");
-            if (verified.tenantId() != null && verified.role() != null) {
-                MembershipRole role = MembershipRole.valueOf(verified.role());
-                TenantContext.set(verified.tenantId(), verified.userId(), role);
-                var principal = new AuthenticatedUser(verified.userId(), verified.tenantId(), role);
-                SecurityContextHolder.getContext().setAuthentication(
-                        new UsernamePasswordAuthenticationToken(
-                                principal, null,
-                                List.of(new SimpleGrantedAuthority("ROLE_" + role.name()))));
-                return;
-            }
-        } catch (RuntimeException ignored) {
-            // Not a tenant-scoped access token (e.g. shared identity token
-            // without tenant claims): fall through to plain authentication.
-        }
+        // Fully-central (Chunk 8): every valid Bearer is a central token, so
+        // the principal is always the plain central userId string. No tenant
+        // claims are honored here; product scope comes from the central
+        // entitlement via CentralProductContextFilter, never from the token.
         var auth = new UsernamePasswordAuthenticationToken(
                 jwtService.userIdOf(token).toString(), null,
                 List.of(new SimpleGrantedAuthority("ROLE_USER")));

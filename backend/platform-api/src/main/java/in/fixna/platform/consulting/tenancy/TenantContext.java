@@ -10,8 +10,14 @@ import in.fixna.platform.consulting.rbac.Role;
 import in.fixna.platform.consulting.rbac.RolePermissions;
 
 /**
- * Request-scoped tenant/user identity resolved from the authenticated JWT.
- * Never populated from client-supplied parameters.
+ * Request-scoped tenant/user identity for the consulting module.
+ *
+ * <p>Fully-central staff auth (CENTRAL_AUTH_PROGRESS.md Chunk 6): populated
+ * per-request by {@code CentralProductContextFilter} with CENTRAL
+ * tenant/user ids and the entitlement-derived staff role — never from client
+ * input. The client-portal flow (Chunk 7) still populates it (client scope)
+ * from the portal token via {@code ConsultingPortalTokenAuthenticator}.
+ * {@code clientId} is null for staff scope.
  */
 public final class TenantContext {
 

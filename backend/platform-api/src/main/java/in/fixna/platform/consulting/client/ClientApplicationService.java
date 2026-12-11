@@ -20,7 +20,7 @@ import in.fixna.platform.consulting.client.dto.ClientResponse;
 import in.fixna.platform.consulting.client.event.ClientCreated;
 import in.fixna.platform.consulting.client.event.ClientUpdated;
 import in.fixna.platform.consulting.event.DomainEventPublisher;
-import in.fixna.platform.consulting.identity.UserRepository;
+import in.fixna.platform.identity.repository.UserRepository;
 import in.fixna.platform.consulting.rbac.Permission;
 import in.fixna.platform.consulting.rbac.Role;
 import in.fixna.platform.consulting.tenancy.TenantContext;
@@ -152,6 +152,8 @@ public class ClientApplicationService {
                     HttpStatus.BAD_REQUEST,
                     "Portal membership role must be CLIENT_ADMIN or CLIENT_USER");
         }
+        // Portal memberships reference CENTRAL user ids (Chunk 6): the user
+        // must exist in platform.users — never trust a client-supplied id.
         if (users.findById(request.userId()).isEmpty()) {
             throw new FixnaException("USER_NOT_FOUND", HttpStatus.NOT_FOUND, "User not found");
         }

@@ -29,7 +29,7 @@ export default function LoginPage() {
         onSubmit={handleSubmit(async (values) => {
           setError(null);
           try {
-            await login(values);
+            await login(values.email, values.password);
             router.push("/dashboard");
           } catch (err) {
             setError(err);

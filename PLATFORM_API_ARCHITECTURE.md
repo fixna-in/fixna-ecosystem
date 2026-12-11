@@ -34,12 +34,12 @@ in.fixna.platform/
 Even though all modules run inside the same JVM:
 1. **No direct inter-module repository access**: modules communicate via explicit service boundaries or Spring application events.
 2. **Independent product schemas**: each module owns its database tables in its designated PostgreSQL schema within `platform_db`.
-3. **Product-level security**: authentication establishes user identity, but authorization is strictly enforced per-module based on tenant membership and product role grants.
+3. **Product-level security**: authentication is fully central (Option 2, `CENTRAL_AUTH_PROGRESS.md` Chunks 2–8) — there is no module-level auth anywhere. Authorization is resolved per-request by `CentralProductContextFilter` from the central principal: ACTIVE central membership + effective product entitlement + highest role, mapped into each module's vocabulary (fail-closed `403 PRODUCT_ACCESS_REQUIRED`). Module `TenantContext`s carry CENTRAL tenant/user ids (data re-keyed by per-module Flyway migrations; a consulting portal user additionally needs a `ClientPortalMembership`, hinted via `X-Fixna-Client-Id`).
 
 ---
 
 ## 4. Security Architecture
 
-- **Single Filter Chain**: `SecurityConfig` registers a single stateless `SecurityFilterChain` with CORS, CSRF disabled, request ID tracing, security headers, and rate limiting.
-- **Unified JWT Authentication**: `JwtAuthenticationFilter` validates incoming Bearer tokens. Token types carrying `tenantId`/`role` claims are authenticated via module-scoped `TenantTokenAuthenticator` SPI implementations, ensuring fail-closed membership checks against each module's repository.
-- **Public Endpoints**: Identity signup/login/refresh, contact submission, product health probes (`/api/v1/health/**`), Actuator health/info, and OpenAPI/Swagger documentation.
+- **Single Filter Chain**: `SecurityConfig` registers a single stateless `SecurityFilterChain` with CORS, CSRF disabled, request ID tracing, security headers, and rate limiting. Order: central-auth rate limiter → `JwtAuthenticationFilter` (Bearer) → `SessionAuthenticationFilter` (cookie; Bearer wins) → `CookieCsrfFilter` → `CentralProductContextFilter`.
+- **Central Authentication (fully central)**: login exists ONLY at `/api/v1/platform/auth/**` (HttpOnly `FIXNA_SESSION` cookie; central Bearer tokens from the same identity). `JwtAuthenticationFilter` validates a Bearer token and sets the plain central userId principal (`ROLE_USER`) — there is no tenant-claim honoring and no module SPI (the `TenantTokenAuthenticator` SPI was retired in Chunk 8). `CentralProductContextFilter` then resolves per-request product scope from the central entitlement (fail-closed).
+- **Public Endpoints**: central session-minting identity (`/api/v1/platform/auth/{signup,login,google,platform/login}`), contact submission (`/api/v1/contact`), product discovery registry display (`/api/v1/platform/products{,/*}`), product health probes (`/api/v1/health/**`), Actuator health/info, OpenAPI/Swagger documentation, the signature-verified Razorpay webhook (`/api/v1/localboost/billing/webhooks/**`), and consulting's public surface (`/api/v1/consulting/public/**`). No product `/auth/**` path is public — product auth controllers no longer exist (guarded by `PublicEndpointComplianceTest`). Session endpoints (`/me`, `/sessions`, `/logout`) are authenticated, not public.

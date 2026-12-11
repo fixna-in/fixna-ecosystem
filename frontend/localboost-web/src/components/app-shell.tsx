@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return <Link key={href} href={href} aria-current={active ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>;
       })}</nav>
       <div className="sidebar-note"><span className="eyebrow">YOU’RE IN CONTROL</span><p>AI recommends.<br />You make the decisions.</p><small>Review and approve every campaign before launch.</small></div>
-      <div className="sidebar-account"><span className="workspace-avatar" aria-hidden="true">F</span><div><strong>{session ? "Your account" : "Welcome to Fixna"}</strong><small>{session ? session.role.toLowerCase().replaceAll("_", " ") : initialized ? "Sign in to get started" : "Restoring session…"}</small></div></div>
+      <div className="sidebar-account"><span className="workspace-avatar" aria-hidden="true">F</span><div><strong>{session ? "Your account" : "Welcome to Fixna"}</strong><small>{session ? session.email : initialized ? "Sign in to get started" : "Restoring session…"}</small></div></div>
       {session ? <button disabled={busy} onClick={async () => {
         setBusy(true); setError(null);
         try { await logout(); await queryClient.cancelQueries(); queryClient.clear(); router.push("/login"); }

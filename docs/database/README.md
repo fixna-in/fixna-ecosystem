@@ -8,12 +8,12 @@ history per schema**. Never merge migrations across schema directories.
 
 | Schema | Module | Migrations | Versions |
 |--------|--------|------------|----------|
-| `platform` | Shared identity, contact, billing tables | [`backend/platform-api/src/main/resources/db/migration/platform/`](../../backend/platform-api/src/main/resources/db/migration/platform/) | V1–V4 |
-| `localboost` | LocalBoost | [`backend/platform-api/src/main/resources/db/migration/localboost/`](../../backend/platform-api/src/main/resources/db/migration/localboost/) | V1–V12 |
-| `consulting` | Consulting | [`backend/platform-api/src/main/resources/db/migration/consulting/`](../../backend/platform-api/src/main/resources/db/migration/consulting/) | V1–V20 |
-| `hospitality` | Hospitality | [`backend/platform-api/src/main/resources/db/migration/hospitality/`](../../backend/platform-api/src/main/resources/db/migration/hospitality/) | V1–V5 |
-| `websiteaudit` | Website Audit | [`backend/platform-api/src/main/resources/db/migration/websiteaudit/`](../../backend/platform-api/src/main/resources/db/migration/websiteaudit/) | V1–V6 |
-| `invoiceassistant` | Invoice Assistant | [`backend/platform-api/src/main/resources/db/migration/invoiceassistant/`](../../backend/platform-api/src/main/resources/db/migration/invoiceassistant/) | V1–V11 |
+| `platform` | Shared identity, contact, billing tables | [`backend/platform-api/src/main/resources/db/migration/platform/`](../../backend/platform-api/src/main/resources/db/migration/platform/) | V1–V6 |
+| `localboost` | LocalBoost | [`backend/platform-api/src/main/resources/db/migration/localboost/`](../../backend/platform-api/src/main/resources/db/migration/localboost/) | V1–V13 |
+| `consulting` | Consulting | [`backend/platform-api/src/main/resources/db/migration/consulting/`](../../backend/platform-api/src/main/resources/db/migration/consulting/) | V1–V22 |
+| `hospitality` | Hospitality | [`backend/platform-api/src/main/resources/db/migration/hospitality/`](../../backend/platform-api/src/main/resources/db/migration/hospitality/) | V1–V6 |
+| `websiteaudit` | Website Audit | [`backend/platform-api/src/main/resources/db/migration/websiteaudit/`](../../backend/platform-api/src/main/resources/db/migration/websiteaudit/) | V1–V7 |
+| `invoiceassistant` | Invoice Assistant | [`backend/platform-api/src/main/resources/db/migration/invoiceassistant/`](../../backend/platform-api/src/main/resources/db/migration/invoiceassistant/) | V1–V12 |
 
 Local seed: `backend/platform-api/src/main/resources/db/seed/local-test-data.sql`.
 
@@ -84,3 +84,74 @@ The consolidated `local` profile seeds demo data from
 `backend/platform-api/src/main/resources/db/seed/local-test-data.sql`
 (wired via the module `LocalTestDataSeeder`s). The per-service demo SQL
 under `tools/*/sql/` was removed with the standalone APIs.
+
+## Fully-central auth re-key (hospitality V6, websiteaudit V7, invoiceassistant V12, localboost V13, consulting V21–V22)
+
+Hospitality product-level auth was deleted under fully-central auth
+(`CENTRAL_AUTH_PROGRESS.md` Chunk 2): login happens only centrally
+(`/api/v1/platform/auth/**`, `FIXNA_SESSION` cookie) and module contexts
+carry CENTRAL tenant/user ids. Hospitality **V6** (`V6__central_auth_rekey.sql`)
+re-keys `hospitality.subscriptions.tenant_id` from module tenant → central
+tenant (module membership → module user email → central user → ACTIVE central
+membership). The module identity tables are archived as
+`users_legacy_module_auth` / `tenants_legacy_module_auth` /
+`tenant_memberships_legacy_module_auth` (never dropped silently);
+`refresh_tokens` is dropped as dead credentials. Unmappable subscription rows
+keep their module tenant id and are listed by the validation queries in the
+migration header. The same pattern applies to later chunks (localboost V13,
+consulting V21).
+
+Website Audit **V7** (`V7__central_auth_rekey.sql`, Chunk 3) re-keys
+`website_audits` (+`created_by_user_id`), `website_audit_checks`,
+`website_audit_jobs` (+`created_by_user_id`), `website_audit_pages` and
+`ai_usage_logs` (+`user_id`) module→central the same way; identity tables are
+archived `*_legacy_module_auth` and `refresh_tokens` is dropped. Unmappable
+rows keep their module ids and are listed by the validation queries in the
+migration header.
+
+LocalBoost **V13** (`V13__central_auth_rekey.sql`, Chunk 5) re-keys
+`businesses`, `business_locations`, `campaigns`, `campaign_offers`,
+`audiences`, `geo_targets`, `creatives`, `campaign_channels`,
+`platform_connections`, `campaign_metrics`, `leads`, `ai_recommendations`,
+`ai_usage`, `ai_usage_log` (+`user_id`), `subscriptions` and `audit_logs`
+(+`user_id`) module→central the same way; identity tables are archived
+`*_legacy_module_auth` and `refresh_tokens` is dropped. Unmappable rows keep
+their module ids and are listed by the validation queries in the migration
+header.
+
+Consulting **V21** (`V21__central_auth_rekey.sql`, Chunk 6) deletes the
+consulting **staff** product-level auth stack (`AuthController`/`AuthService`/
+`ConsultingTenantTokenAuthenticator`/session-exchange; staff login is central
+only via `/api/v1/platform/auth/**` + `FIXNA_SESSION`) and re-keys every
+consulting table carrying tenant/user refs module→central the same way:
+`clients`, `client_contacts`, `client_portal_memberships` (+`user_id`),
+`consulting_profiles`, `consulting_services`, `engagements`, `projects`,
+`milestones`, `tasks`, `meetings` (+`organizer_user_id`), `proposals`,
+`proposal_items`, `invoices`, `invoice_lines`, `payments`
+(+`recorded_by_user_id`), `testimonials`, `ai_usage_logs` (+`user_id`),
+`tenant_quotas`, `subscriptions`, `audit_logs` (+`user_id`) and
+`notifications` (+`user_id`). Module identity tables are archived
+`*_legacy_module_auth`; `refresh_tokens` is **kept and re-keyed** (not dropped)
+because the client-portal token flow (`PortalAuthService`, `clientId`-scoped
+JWTs) deliberately survives Chunk 6 and is retired in Chunk 7 — unmappable
+rows keep their module ids and are listed by the validation queries in the
+migration header.
+
+Consulting **V22** (`V22__drop_portal_refresh_tokens.sql`, Chunk 7) retires the
+client-portal token flow entirely: the portal is fully central (central
+`FIXNA_SESSION` cookie; `CentralProductContextFilter` resolves the
+`ClientPortalMembership` scope per request from the `X-Fixna-Client-Id`
+hint, fail-closed) and the consulting `JwtService`/`RefreshToken` stack is
+deleted, so `consulting.refresh_tokens` is **dropped** as documented dead
+credentials (hashed bearer rows are not retained). The V21-archived
+`*_legacy_module_auth` tables are untouched; no cross-schema FKs are created.
+
+Invoice Assistant **V12** (`V12__central_auth_rekey.sql`, Chunk 4) re-keys
+`invoice_records` (+`created_by_user_id`), `invoice_record_lines`,
+`invoice_documents` (+`uploaded_by_user_id`), `invoice_document_extractions`
+(+`approved_by_user_id`), `invoice_document_fields` (+`confirmed_by_user_id`),
+`invoice_document_jobs`, `tenant_quotas`, `subscriptions` and `audit_logs`
+(+`user_id`) module→central the same way; identity tables are archived
+`*_legacy_module_auth` and `refresh_tokens` is dropped. Unmappable rows keep
+their module ids and are listed by the validation queries in the migration
+header.

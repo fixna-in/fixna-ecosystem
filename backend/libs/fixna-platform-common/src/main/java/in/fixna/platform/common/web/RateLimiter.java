@@ -48,4 +48,24 @@ public class RateLimiter {
         });
         return window.hits().incrementAndGet() <= maxHits;
     }
+
+    /**
+     * Full seconds until the key's current window resets (0 when no live
+     * window exists). Used for the {@code Retry-After} response header.
+     * Note: {@link #tryAcquire} increments the counter even on rejection, so
+     * this is purely a function of the window's reset instant, not the hit
+     * count — callers must only consult it after a rejected acquire.
+     */
+    public long retryAfterSeconds(String key) {
+        return retryAfterSeconds(key, System.currentTimeMillis());
+    }
+
+    long retryAfterSeconds(String key, long nowMillis) {
+        Window window = windows.get(key);
+        if (window == null || window.resetAtMillis() <= nowMillis) {
+            return 0;
+        }
+        long waitMillis = window.resetAtMillis() - nowMillis;
+        return Math.max(1, (waitMillis + 999) / 1000);
+    }
 }

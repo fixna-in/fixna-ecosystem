@@ -16,6 +16,8 @@ import {
   startExtraction,
 } from '@/lib/invoice-api';
 import { confidenceTier, formatMoney } from '@/lib/display';
+import { API_BASE } from '@/lib/api-client';
+import { createCentralAuthClient } from '@/lib/sso';
 
 function tierBadge(field: InvoiceField) {
   const { tier, label } = confidenceTier(field.confidence);
@@ -57,12 +59,24 @@ export default function DocumentDetail() {
   }, [documentId]);
 
   useEffect(() => {
-    if (!localStorage.getItem('accessToken')) {
-      router.replace('/login');
-      return;
-    }
-    load();
+    // Fully-central auth (Chunk 4): route guard probes the central session
+    // (FIXNA_SESSION cookie) instead of a stored module token.
+    let cancelled = false;
+    (async () => {
+      try {
+        const sess = await createCentralAuthClient(API_BASE).me();
+        if (cancelled) return;
+        if (!sess) {
+          router.replace('/login');
+          return;
+        }
+        await load();
+      } catch {
+        if (!cancelled) router.replace('/login');
+      }
+    })();
     return () => {
+      cancelled = true;
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [load, router]);

@@ -43,8 +43,10 @@ public class LocalTestDataSeeder implements ApplicationRunner {
                 || !"local".equals(environment.getProperty("fixna.app-env", "local"))) {
             throw new IllegalStateException("Test data seeding requires only the local profile");
         }
+        // Fully-central auth (Chunk 6): the fixture is a CENTRAL user, so the
+        // existence probe targets platform.users (was consulting.users).
         Boolean exists = jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM users WHERE email = :email)",
+                "SELECT EXISTS (SELECT 1 FROM platform.users WHERE email = :email)",
                 Map.of("email", DEMO_EMAIL), Boolean.class);
         if (Boolean.TRUE.equals(exists)) {
             LOG.info("operation=local_test_seed status=skipped reason=account_exists");

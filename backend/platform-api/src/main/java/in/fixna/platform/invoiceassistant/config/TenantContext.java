@@ -8,8 +8,14 @@ import in.fixna.platform.common.web.FixnaException;
 import in.fixna.platform.invoiceassistant.security.Permission;
 
 /**
- * Request-scoped tenant/user identity resolved from the authenticated JWT.
- * Never populated from client-supplied parameters.
+ * Request-scoped tenant/user identity for the invoiceassistant module.
+ *
+ * <p>Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 4): populated
+ * per-request by {@code CentralProductContextFilter} with CENTRAL
+ * tenant/user ids resolved from the central entitlement — never from
+ * client-supplied parameters and never from an invoiceassistant-module JWT
+ * (module auth was deleted in this chunk). Always cleared at the end of
+ * the request by the central product context filter.
  */
 public final class TenantContext {
 
@@ -52,6 +58,16 @@ public final class TenantContext {
     }
 
     public static boolean hasPermission(Permission permission) {
+        // Fully-central auth (Chunk 4): product access itself is enforced
+        // BEFORE this context exists — CentralProductContextFilter resolves
+        // the caller's ACTIVE central membership + effective INVOICE_ASSISTANT
+        // entitlement and rejects (403 PRODUCT_ACCESS_REQUIRED) anyone
+        // without it. Reaching a service therefore already proves
+        // entitlement; there is no per-permission role mapping in the module
+        // context today (the filter sets only tenant/user ids here).
+        // Role-derived granularity (e.g. VIEWER read-only) is NOT enforced
+        // by this stub — deferred to a dedicated central-permission-model
+        // follow-up (see docs/api audit §7.2); not silently claimed here.
         return true;
     }
 

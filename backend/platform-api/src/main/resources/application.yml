@@ -87,6 +87,10 @@ logging:
 fixna:
   app-env: ${FIXNA_APP_ENV:local}
   deployed-at: ${FIXNA_DEPLOYED_AT:}
+  localboost:
+    # Central tenant codes allowed on LocalBoost platform-admin endpoints
+    # (comma-separated). Empty = deny all (fail-closed). See PlatformAdminGate.
+    platform-admin-tenant-codes: ${FIXNA_LOCALBOOST_PLATFORM_ADMIN_TENANT_CODES:}
   security:
     jwt:
       secret: ${FIXNA_JWT_SECRET:}

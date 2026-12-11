@@ -1,21 +1,33 @@
 package in.fixna.platform.invoiceassistant.auth;
-import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import in.fixna.platform.invoiceassistant.config.TenantContext;
-import in.fixna.platform.invoiceassistant.tenant.User;
-import in.fixna.platform.invoiceassistant.tenant.UserRepository;
 import in.fixna.platform.common.web.FixnaException;
+import in.fixna.platform.identity.controller.CurrentUserResolver;
+import in.fixna.platform.identity.model.User;
+import in.fixna.platform.identity.repository.UserRepository;
+import in.fixna.platform.invoiceassistant.config.TenantContext;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
-/** Current authenticated user profile. */
+/**
+ * Current authenticated user profile (fully-central auth,
+ * CENTRAL_AUTH_PROGRESS.md Chunk 4). Identity comes from the central
+ * {@code platform.users} row resolved from the security context via
+ * {@link CurrentUserResolver} — never from client input and never from an
+ * invoiceassistant-module user row (module auth deleted). Tenant scope comes
+ * from the invoiceassistant {@link TenantContext} populated per-request by
+ * {@code CentralProductContextFilter} with CENTRAL ids. Response shape is
+ * unchanged from the module-auth era (central {@code name} is split into
+ * first/last for compatibility).
+ */
 @RestController
 @RequestMapping("/api/v1/invoice-assistant")
 @Tag(name = "invoice-assistant")
@@ -23,18 +35,32 @@ public class MeController {
 
     public record MeResponse(UUID id, String email, String firstName, String lastName) {}
 
-    private final UserRepository users;
+    private final UserRepository centralUsers;
+    private final CurrentUserResolver currentUser;
 
-    public MeController(UserRepository users) {
-        this.users = users;
+    public MeController(UserRepository centralUsers, CurrentUserResolver currentUser) {
+        this.centralUsers = centralUsers;
+        this.currentUser = currentUser;
     }
 
     @Operation(summary = "Current authenticated user")
     @GetMapping("/me")
-    public MeResponse me() {
-        UUID userId = TenantContext.requireUserId();
-        User user = users.findById(userId)
-                .orElseThrow(() -> new FixnaException("NOT_FOUND", HttpStatus.NOT_FOUND, "User not found"));
-        return new MeResponse(user.getId(), user.getEmail(), user.getFirstName(), user.getLastName());
+    public MeResponse me(Authentication authentication) {
+        UUID userId = currentUser.requireUserId(authentication);
+        // Tenant scope is entitlement-proven by CentralProductContextFilter
+        // before this controller runs; require it so a missing scope fails
+        // closed instead of leaking a profile outside the product context.
+        TenantContext.requireTenantId();
+        User user = centralUsers.findById(userId)
+                .orElseThrow(() -> new FixnaException(
+                        "NOT_FOUND", HttpStatus.NOT_FOUND, "User no longer exists"));
+        String firstName = null;
+        String lastName = null;
+        if (user.getName() != null && !user.getName().isBlank()) {
+            String[] parts = user.getName().trim().split("\\s+", 2);
+            firstName = parts[0];
+            lastName = parts.length > 1 ? parts[1] : null;
+        }
+        return new MeResponse(user.getId(), user.getEmail(), firstName, lastName);
     }
 }

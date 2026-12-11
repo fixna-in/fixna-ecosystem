@@ -25,10 +25,12 @@ class DeploymentReadinessTest {
             // consulting-api now live in their own module schemas. V20 is the
             // platform_user DML-grant repair migration (2026-12-10, SQLState
             // 42501) — platform-api only, pinned by PlatformUserGrantMigrationTest.
-            assertThat(versions).hasSizeGreaterThanOrEqualTo(12);
+            // V21 is the fully-central auth re-key (CENTRAL_AUTH_PROGRESS.md Chunk 6);
+            // V22 retires the client-portal refresh-token table (Chunk 7).
+            assertThat(versions).hasSizeGreaterThanOrEqualTo(14);
             assertThat(versions.getFirst()).startsWith("V1__");
             assertThat(versions).contains("V19__seed_fixna_user.sql");
-            assertThat(versions.getLast()).startsWith("V20__");
+            assertThat(versions.getLast()).startsWith("V22__");
         }
     }
 

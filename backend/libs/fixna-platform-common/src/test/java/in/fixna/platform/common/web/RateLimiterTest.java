@@ -25,6 +25,29 @@ class RateLimiterTest {
     }
 
     @Test
+    void retryAfterSecondsReportsWindowReset() {
+        var limiter = new RateLimiter(1, Duration.ofMinutes(1));
+        assertThat(limiter.retryAfterSeconds("user:a")).isZero();
+
+        assertThat(limiter.tryAcquire("user:a")).isTrue();
+        assertThat(limiter.tryAcquire("user:a")).isFalse();
+        assertThat(limiter.retryAfterSeconds("user:a")).isBetween(1L, 60L);
+
+        // Independent keys have independent windows.
+        assertThat(limiter.retryAfterSeconds("user:b")).isZero();
+    }
+
+    @Test
+    void retryAfterSecondsUsesInjectedClock() {
+        var limiter = new RateLimiter(1, Duration.ofMinutes(1));
+        long t0 = 1_000_000L;
+        assertThat(limiter.tryAcquire("user:a", t0)).isTrue();
+        assertThat(limiter.retryAfterSeconds("user:a", t0)).isEqualTo(60L);
+        assertThat(limiter.retryAfterSeconds("user:a", t0 + 59_500)).isEqualTo(1L);
+        assertThat(limiter.retryAfterSeconds("user:a", t0 + 60_000)).isZero();
+    }
+
+    @Test
     void windowResetsAfterExpiry() {
         var limiter = new RateLimiter(1, Duration.ofMinutes(1));
         long t0 = 1_000_000L;

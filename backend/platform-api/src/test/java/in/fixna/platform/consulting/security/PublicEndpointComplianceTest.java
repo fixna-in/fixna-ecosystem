@@ -29,13 +29,24 @@ class PublicEndpointComplianceTest {
         String source = Files.readString(config);
         assertThat(source).contains("/api/v1/platform/auth/signup");
         assertThat(source).contains("/api/v1/platform/auth/platform/login");
-        assertThat(source).contains("/api/v1/localboost/auth/login");
-        assertThat(source).contains("/api/v1/consulting/auth/login");
-        assertThat(source).contains("/api/v1/consulting/portal/auth/login");
         assertThat(source).contains("/api/v1/consulting/public/**");
-        assertThat(source).contains("/api/v1/hospitality/auth/login");
-        assertThat(source).contains("/api/v1/website-audit/auth/login");
-        assertThat(source).contains("/api/v1/invoice-assistant/auth/login");
+        // Consulting staff auth was deleted in CENTRAL_AUTH_PROGRESS.md
+        // Chunk 6 (fully-central) and the client-portal credential flow was
+        // retired in Chunk 7: no consulting auth permitAll may reappear.
+        assertThat(source).doesNotContain("/api/v1/consulting/auth/");
+        assertThat(source).doesNotContain("/api/v1/consulting/portal/auth/");
+        // Hospitality module auth was deleted in CENTRAL_AUTH_PROGRESS.md
+        // Chunk 2 (fully-central): no hospitality permitAll may reappear.
+        assertThat(source).doesNotContain("/api/v1/hospitality/auth/");
+        // WebsiteAudit module auth was deleted in CENTRAL_AUTH_PROGRESS.md
+        // Chunk 3 (fully-central): no website-audit permitAll may reappear.
+        assertThat(source).doesNotContain("/api/v1/website-audit/auth/");
+        // InvoiceAssistant module auth was deleted in CENTRAL_AUTH_PROGRESS.md
+        // Chunk 4 (fully-central): no invoice-assistant permitAll may reappear.
+        assertThat(source).doesNotContain("/api/v1/invoice-assistant/auth/");
+        // LocalBoost module auth was deleted in CENTRAL_AUTH_PROGRESS.md
+        // Chunk 5 (fully-central): no localboost permitAll may reappear.
+        assertThat(source).doesNotContain("/api/v1/localboost/auth/");
         assertThat(source).contains("/api/v1/localboost/billing/webhooks/**");
         assertThat(source).contains("/api/v1/health/**");
     }

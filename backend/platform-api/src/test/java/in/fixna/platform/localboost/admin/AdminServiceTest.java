@@ -16,12 +16,12 @@ import in.fixna.platform.billing.Subscription;
 import in.fixna.platform.billing.SubscriptionService;
 import in.fixna.platform.common.tenant.TenantContext;
 import in.fixna.platform.common.web.FixnaException;
+import in.fixna.platform.identity.model.CentralTenant;
+import in.fixna.platform.identity.repository.CentralTenantMembershipRepository;
+import in.fixna.platform.identity.repository.CentralTenantRepository;
+import in.fixna.platform.identity.repository.UserRepository;
+import in.fixna.platform.identity.service.CentralAccessService;
 import in.fixna.platform.tenant.MembershipRole;
-import in.fixna.platform.localboost.tenant.Tenant;
-import in.fixna.platform.localboost.tenant.TenantMembershipRepository;
-import in.fixna.platform.localboost.tenant.TenantRepository;
-import in.fixna.platform.localboost.tenant.TenantType;
-import in.fixna.platform.localboost.user.UserRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,23 +29,33 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** Fully-central admin gate (Chunk 5): allowlisted central tenant code only. */
 @ExtendWith(MockitoExtension.class)
 class AdminServiceTest {
 
-    @Mock TenantRepository tenants;
-    @Mock TenantMembershipRepository memberships;
+    @Mock CentralTenantRepository tenants;
+    @Mock CentralTenantMembershipRepository memberships;
     @Mock UserRepository users;
+    @Mock CentralAccessService access;
     @Mock SubscriptionService subscriptions;
 
-    @InjectMocks AdminService adminService;
-
-    private final UUID internalTenantId = UUID.randomUUID();
+    private final UUID adminTenantId = UUID.randomUUID();
     private final UUID targetTenantId = UUID.randomUUID();
     private final UUID userId = UUID.randomUUID();
+
+    private AdminService service() {
+        PlatformAdminGate gate = new PlatformAdminGate(tenants, "fixna-admin");
+        return new AdminService(tenants, memberships, users, access, gate, subscriptions);
+    }
 
     @AfterEach
     void clear() {
         TenantContext.clear();
+    }
+
+    private CentralTenant centralTenant(UUID id, String code) {
+        return CentralTenant.builder().id(id).tenantCode(code).tenantName("T")
+                .status(CentralTenant.STATUS_ACTIVE).build();
     }
 
     @Test
@@ -60,34 +70,42 @@ class AdminServiceTest {
     }
 
     @Test
-    void updatePlanRequiresPlatformAdminAndValidPlanCode() {
-        TenantContext.set(internalTenantId, userId, MembershipRole.TENANT_OWNER);
-        Tenant internal = new Tenant();
-        internal.setId(internalTenantId);
-        internal.setTenantType(TenantType.INTERNAL);
-        when(tenants.findById(internalTenantId)).thenReturn(Optional.of(internal));
+    void updatePlanAllowedForAllowlistedTenantCode() {
+        TenantContext.set(adminTenantId, userId, MembershipRole.TENANT_OWNER);
+        when(tenants.findById(adminTenantId))
+                .thenReturn(Optional.of(centralTenant(adminTenantId, "fixna-admin")));
         Subscription updated = new Subscription();
         updated.setTenantId(targetTenantId);
         updated.setPlanCode(PlanCode.GROWTH.name());
         updated.setStatus("ACTIVE");
         when(subscriptions.updatePlan(eq(targetTenantId), eq(PlanCode.GROWTH))).thenReturn(updated);
 
-        Subscription result = adminService.updatePlan(targetTenantId, "growth");
+        Subscription result = service().updatePlan(targetTenantId, "growth");
 
         assertThat(result.getPlanCode()).isEqualTo("GROWTH");
         verify(subscriptions).updatePlan(targetTenantId, PlanCode.GROWTH);
     }
 
     @Test
-    void nonInternalTenantCannotUpdatePlans() {
+    void nonAllowlistedTenantCannotUpdatePlans() {
         UUID smbTenant = UUID.randomUUID();
         TenantContext.set(smbTenant, userId, MembershipRole.TENANT_OWNER);
-        Tenant smb = new Tenant();
-        smb.setId(smbTenant);
-        smb.setTenantType(TenantType.SMB);
-        when(tenants.findById(smbTenant)).thenReturn(Optional.of(smb));
+        when(tenants.findById(smbTenant))
+                .thenReturn(Optional.of(centralTenant(smbTenant, "demo-smb")));
 
-        assertThatThrownBy(() -> adminService.updatePlan(targetTenantId, "STARTER"))
+        assertThatThrownBy(() -> service().updatePlan(targetTenantId, "STARTER"))
+                .isInstanceOf(FixnaException.class)
+                .extracting(ex -> ((FixnaException) ex).getStatus())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void emptyAllowlistDeniesEveryone() {
+        TenantContext.set(adminTenantId, userId, MembershipRole.TENANT_OWNER);
+        PlatformAdminGate gate = new PlatformAdminGate(tenants, "");
+        AdminService service = new AdminService(tenants, memberships, users, access, gate, subscriptions);
+
+        assertThatThrownBy(() -> service.updatePlan(targetTenantId, "STARTER"))
                 .isInstanceOf(FixnaException.class)
                 .extracting(ex -> ((FixnaException) ex).getStatus())
                 .isEqualTo(HttpStatus.FORBIDDEN);

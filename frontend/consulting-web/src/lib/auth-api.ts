@@ -1,18 +1,20 @@
 import { z } from "zod";
-import { apiClient, setAccessToken } from "./api-client";
-import { globalLogout } from "./sso";
+import { API_BASE, apiClient } from "./api-client";
+import { createCentralAuthClient } from "./sso";
 
-export const AuthResponseSchema = z.object({
-  accessToken: z.string(),
-  refreshToken: z.string(),
-  tokenType: z.string(),
-  expiresInSeconds: z.number(),
-  userId: z.string(),
-  tenantId: z.string(),
-  role: z.string(),
+/**
+ * Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 6): login/signup go to
+ * /api/v1/platform/auth/** via @fixna/auth-client and set the FIXNA_SESSION
+ * cookie server-side; there are no module tokens to return or store.
+ * (The client-portal flow in portal-api.ts is separate until Chunk 7.)
+ */
+
+export const LoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
 });
 
-export type AuthResponse = z.infer<typeof AuthResponseSchema>;
+export type LoginInput = z.infer<typeof LoginSchema>;
 
 export const RegisterSchema = z.object({
   email: z.string().email(),
@@ -24,61 +26,42 @@ export const RegisterSchema = z.object({
 
 export type RegisterInput = z.infer<typeof RegisterSchema>;
 
-export const LoginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
-});
-
-export type LoginInput = z.infer<typeof LoginSchema>;
-
-let refreshToken: string | null = null;
-
-export function getRefreshToken(): string | null {
-  return refreshToken;
+export interface Me {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
 }
 
-async function storeAuth(data: unknown): Promise<AuthResponse> {
-  const parsed = AuthResponseSchema.parse(data);
-  setAccessToken(parsed.accessToken);
-  refreshToken = parsed.refreshToken;
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem("fixna.consulting.refreshToken", parsed.refreshToken);
-  }
-  return parsed;
+export async function login(input: { email: string; password: string }): Promise<void> {
+  await createCentralAuthClient(API_BASE).login(input.email, input.password);
 }
 
-export async function register(input: RegisterInput): Promise<AuthResponse> {
-  const { data } = await apiClient.post("/auth/register", input);
-  return storeAuth(data);
-}
-
-export async function login(input: LoginInput): Promise<AuthResponse> {
-  const { data } = await apiClient.post("/auth/login", input);
-  return storeAuth(data);
-}
-
-export async function refreshSession(): Promise<AuthResponse> {
-  const stored =
-    refreshToken ??
-    (typeof window !== "undefined"
-      ? window.localStorage.getItem("fixna.consulting.refreshToken")
-      : null);
-  if (!stored) throw new Error("No refresh token available");
-  const { data } = await apiClient.post("/auth/refresh", { refreshToken: stored });
-  return storeAuth(data);
-}
-
-export async function logout(): Promise<void> {
+export async function register(input: RegisterInput): Promise<void> {
+  const name = [input.firstName, input.lastName].filter(Boolean).join(" ") || "User";
+  const authClient = createCentralAuthClient(API_BASE);
+  await authClient.signup(name, input.email, input.password);
   try {
-    // Global logout: revoke the central FIXNA_SESSION server-side first so
-    // every Fixna product rejects it, then end the module session.
-    await globalLogout(apiClient.defaults.baseURL ?? "");
-    await apiClient.post("/auth/logout");
-  } finally {
-    setAccessToken(null);
-    refreshToken = null;
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("fixna.consulting.refreshToken");
-    }
+    await authClient.createTenant(input.tenantName, "CONSULTING");
+  } catch {
+    /* tenant may already exist */
   }
+}
+
+export async function me(): Promise<Me> {
+  const { data } = await apiClient.get("/me");
+  const parsed = z
+    .object({
+      id: z.string(),
+      email: z.string(),
+      firstName: z.string().nullable().nullish(),
+      lastName: z.string().nullable().nullish(),
+    })
+    .parse(data);
+  return {
+    id: parsed.id,
+    email: parsed.email,
+    firstName: parsed.firstName ?? null,
+    lastName: parsed.lastName ?? null,
+  };
 }

@@ -1,11 +1,11 @@
 /**
  * Central Fixna SSO helpers (shared pattern across product webs).
  *
- * The credential is the HttpOnly `FIXNA_SESSION` cookie issued by
- * platform-api for `.fixna.in`. Module Bearer tokens (tenant-scoped) still
- * work unchanged — Bearer wins server-side; the cookie authenticates
- * requests when no Bearer token is present. Global logout revokes the
- * central session server-side, then the module session.
+ * Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 4): the only credential
+ * is the HttpOnly `FIXNA_SESSION` cookie issued by platform-api for
+ * `.fixna.in`. There are no invoice-assistant-module Bearer tokens — product
+ * authorization is resolved server-side per request from the central
+ * entitlement. Global logout revokes the central session server-side.
  *
  * Env: NEXT_PUBLIC_PLATFORM_API_ORIGIN overrides derivation from
  * NEXT_PUBLIC_API_BASE_URL; NEXT_PUBLIC_CENTRAL_LOGIN_ORIGIN defaults to
@@ -43,7 +43,7 @@ export function createCentralAuthClient(apiBaseUrl: string): FixnaAuthClient {
 /**
  * Global logout: revokes the central FIXNA_SESSION server-side (all
  * products reject it afterwards) and broadcasts to other tabs. Best-effort:
- * module logout proceeds regardless.
+ * the server-side revocation is retried on next navigation if it fails.
  */
 export async function globalLogout(apiBaseUrl: string): Promise<void> {
   try {

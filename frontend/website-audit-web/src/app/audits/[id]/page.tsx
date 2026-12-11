@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Audit, AuditCheck, fetchReportBlob, getAudit, suggestFixes } from '@/lib/website-audit-api';
 import { ThemeToggle } from '@fixna/design-system';
+import { API_BASE } from '@/lib/api-client';
+import { createCentralAuthClient } from '@/lib/sso';
 
 function severityBadge(severity: string) {
   const styles: Record<string, string> = {
@@ -61,11 +63,25 @@ export default function AuditDetail() {
   }, [id]);
 
   useEffect(() => {
-    if (!localStorage.getItem('accessToken')) {
-      router.replace('/login');
-      return;
-    }
-    load();
+    // Fully-central auth (Chunk 3): route guard probes the central session
+    // (FIXNA_SESSION cookie) instead of a stored module token.
+    let cancelled = false;
+    (async () => {
+      try {
+        const sess = await createCentralAuthClient(API_BASE).me();
+        if (cancelled) return;
+        if (!sess) {
+          router.replace('/login');
+          return;
+        }
+        await load();
+      } catch {
+        if (!cancelled) router.replace('/login');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [load, router]);
 
   const onDownloadReport = async () => {

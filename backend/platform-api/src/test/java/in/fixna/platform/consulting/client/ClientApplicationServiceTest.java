@@ -16,7 +16,7 @@ import in.fixna.platform.common.web.FixnaException;
 import in.fixna.platform.consulting.client.dto.ClientRequest;
 import in.fixna.platform.consulting.client.dto.ClientResponse;
 import in.fixna.platform.consulting.event.DomainEventPublisher;
-import in.fixna.platform.consulting.identity.UserRepository;
+import in.fixna.platform.identity.repository.UserRepository;
 import in.fixna.platform.consulting.rbac.Role;
 import in.fixna.platform.consulting.tenancy.TenantContext;
 

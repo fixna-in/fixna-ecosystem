@@ -13,23 +13,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 import in.fixna.platform.common.tenant.TenantContext;
 import in.fixna.platform.common.web.FixnaException;
-import in.fixna.platform.localboost.tenant.TenantRepository;
-import in.fixna.platform.localboost.tenant.TenantType;
+import in.fixna.platform.localboost.admin.PlatformAdminGate;
 
 /**
- * Tenant-scoped audit-log reads (WF09). Regular tenants read only their own
- * rows from {@link TenantContext}; platform admins (INTERNAL tenant) may pass
- * an explicit tenant filter after the platform gate.
+ * Tenant-scoped audit-log reads (WF09; fully-central auth,
+ * CENTRAL_AUTH_PROGRESS.md Chunk 5). Regular tenants read only their own
+ * rows from {@link TenantContext}; platform admins (allowlisted central
+ * tenant via {@link PlatformAdminGate}) may pass an explicit tenant filter
+ * after the gate.
  */
 @Service
 public class AuditViewerService {
 
     private final AuditLogRepository logs;
-    private final TenantRepository tenants;
+    private final PlatformAdminGate gate;
 
-    public AuditViewerService(AuditLogRepository logs, TenantRepository tenants) {
+    public AuditViewerService(AuditLogRepository logs, PlatformAdminGate gate) {
         this.logs = logs;
-        this.tenants = tenants;
+        this.gate = gate;
     }
 
     /** Tenant-scoped page of audit events, newest first, optional action filter. */
@@ -39,26 +40,14 @@ public class AuditViewerService {
         return page(tenantId, action, page, size);
     }
 
-    /** Platform-admin page over any tenant's audit events (INTERNAL gate first). */
+    /** Platform-admin page over any tenant's audit events (gate first). */
     @Transactional(readOnly = true)
     public Page<AuditLog> listForTenant(UUID tenantId, String action, int page, int size) {
-        requirePlatformAdmin();
+        gate.requirePlatformAdmin();
         if (tenantId == null) {
             throw new FixnaException("TENANT_REQUIRED", HttpStatus.BAD_REQUEST, "tenantId is required");
         }
         return page(tenantId, action, page, size);
-    }
-
-    /** Fail-closed gate: caller must belong to an INTERNAL tenant. */
-    void requirePlatformAdmin() {
-        UUID callerTenant = TenantContext.requireTenantId();
-        var tenant = tenants.findById(callerTenant)
-                .orElseThrow(() -> new FixnaException(
-                        "FORBIDDEN", HttpStatus.FORBIDDEN, "Platform admin access required"));
-        if (tenant.getTenantType() != TenantType.INTERNAL) {
-            throw new FixnaException(
-                    "FORBIDDEN", HttpStatus.FORBIDDEN, "Platform admin access required");
-        }
     }
 
     private Page<AuditLog> page(UUID tenantId, String action, int page, int size) {

@@ -163,9 +163,6 @@ public class CentralTenantController {
             throw new FixnaException("UNAUTHORIZED", HttpStatus.UNAUTHORIZED, "Authentication required");
         }
         Object principal = authentication.getPrincipal();
-        if (principal instanceof in.fixna.platform.localboost.common.tenant.AuthenticatedUser au) {
-            return au.userId();
-        }
         if (principal instanceof String text) {
             try {
                 return UUID.fromString(text);

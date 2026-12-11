@@ -66,11 +66,10 @@ export async function suggestFixes(id: string): Promise<FixSuggestionResponse> {
   return data;
 }
 
-/** Report requires a Authorization header, so fetch it as a blob and open via object URL. */
+/** Report requires the central session cookie, so fetch it as a blob and open via object URL. */
 export async function fetchReportBlob(id: string): Promise<Blob> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
   const res = await fetch(`${API_BASE}/website-audits/${id}/report`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: 'include',
   });
   if (!res.ok) {
     throw new Error(`Report download failed (${res.status})`);

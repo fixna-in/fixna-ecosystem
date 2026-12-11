@@ -22,9 +22,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Platform admin endpoints (INTERNAL tenant only). Lists tenants and
+ * Platform admin endpoints (allowlisted central tenant only). Lists tenants and
  * memberships, and manages subscriptions. Tenant RBAC does not apply here Ã¢â‚¬â€
- * access is gated by INTERNAL tenant membership resolved from the JWT.
+ * access is gated by PlatformAdminGate resolved from the central context.
  */
 @RestController
 @RequestMapping("/api/v1/localboost/admin")
@@ -37,7 +37,7 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    @Operation(summary = "List tenants (INTERNAL platform admins only)")
+    @Operation(summary = "List tenants (platform admins only)")
     @GetMapping("/tenants")
     public ResponseEntity<List<TenantSummary>> listTenants(
             @RequestParam(defaultValue = "0") int page,
@@ -45,13 +45,13 @@ public class AdminController {
         return ResponseEntity.ok(adminService.listTenants(page, size));
     }
 
-    @Operation(summary = "List members of a tenant (INTERNAL only)")
+    @Operation(summary = "List members of a tenant (platform admins only)")
     @GetMapping("/tenants/{tenantId}/members")
     public ResponseEntity<List<MembershipResponse>> listMembers(@PathVariable UUID tenantId) {
         return ResponseEntity.ok(adminService.listMembers(tenantId));
     }
 
-    @Operation(summary = "Set a tenant's plan (INTERNAL only; no payment provider)")
+    @Operation(summary = "Set a tenant's plan (platform admins only; no payment provider)")
     @PutMapping("/tenants/{tenantId}/plan")
     public ResponseEntity<PlanView> updatePlan(
             @PathVariable UUID tenantId, @Valid @RequestBody UpdatePlanRequest request) {

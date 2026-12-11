@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatus;
 import in.fixna.platform.consulting.audit.AuditPublisher;
 import in.fixna.platform.common.web.FixnaException;
 import in.fixna.platform.consulting.event.DomainEventPublisher;
-import in.fixna.platform.consulting.identity.UserRepository;
+import in.fixna.platform.identity.repository.UserRepository;
 import in.fixna.platform.consulting.rbac.Role;
 import in.fixna.platform.consulting.tenancy.TenantContext;
 

@@ -1,24 +1,11 @@
 import { z } from 'zod';
 import apiClient, { API_BASE } from './api-client';
+import { createCentralAuthClient } from './sso';
 
 // --- Auth -----------------------------------------------------------------
-
-export const AuthResponseSchema = z.object({
-  accessToken: z.string(),
-  refreshToken: z.string(),
-  userId: z.string(),
-  tenantId: z.string(),
-  role: z.string(),
-});
-export type AuthResponse = z.infer<typeof AuthResponseSchema>;
-
-export const RegisterSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8).max(200),
-  firstName: z.string().max(100).optional(),
-  lastName: z.string().max(100).optional(),
-});
-export type RegisterInput = z.infer<typeof RegisterSchema>;
+// Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 4): login/signup go to
+// /api/v1/platform/auth/** via @fixna/auth-client and set the FIXNA_SESSION
+// cookie server-side; there are no module tokens to return or store.
 
 export interface Me {
   id: string;
@@ -27,14 +14,18 @@ export interface Me {
   lastName: string | null;
 }
 
-export async function login(input: { email: string; password: string }): Promise<AuthResponse> {
-  const { data } = await apiClient.post('/auth/login', input);
-  return AuthResponseSchema.parse(data);
+export async function login(input: { email: string; password: string }): Promise<void> {
+  await createCentralAuthClient(API_BASE).login(input.email, input.password);
 }
 
-export async function register(input: RegisterInput): Promise<AuthResponse> {
-  const { data } = await apiClient.post('/auth/register', input);
-  return AuthResponseSchema.parse(data);
+export async function register(input: {
+  email: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+}): Promise<void> {
+  const name = [input.firstName, input.lastName].filter(Boolean).join(' ') || 'User';
+  await createCentralAuthClient(API_BASE).signup(name, input.email, input.password);
 }
 
 export async function me(): Promise<Me> {
@@ -190,11 +181,10 @@ export async function exportExtraction(
   return typeof data === 'string' ? data : JSON.stringify(data);
 }
 
-/** Original bytes are only reachable with a bearer token, so fetch as a blob. */
+/** Original bytes require the central session cookie, so fetch as a blob. */
 export async function fetchDocumentBlob(documentId: string): Promise<Blob> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
   const res = await fetch(`${API_BASE}/invoice-documents/${documentId}/content`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: 'include',
   });
   if (!res.ok) {
     throw new Error(`Download failed (${res.status})`);

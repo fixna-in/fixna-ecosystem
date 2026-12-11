@@ -32,15 +32,17 @@ import org.springframework.http.MediaType;
 /**
  * Abuse guard for invoice intake writes (WB-09 equivalent): per IP + route
  * sliding window on non-GET {@code /api/v1/invoice-assistant/invoices/**} and
- * {@code /api/v1/invoice-assistant/invoice-jobs/**}; auth surface all methods. GET
- * polling/reads stay unlimited so 2s client polling cannot 429.
+ * {@code /api/v1/invoice-assistant/invoice-jobs/**}. GET polling/reads stay
+ * unlimited so 2s client polling cannot 429. Central auth attempts are
+ * rate-limited by {@code CentralAuthRateLimitFilter} (fully-central auth,
+ * CENTRAL_AUTH_PROGRESS.md Chunk 4) — the deleted module auth endpoints no
+ * longer need a guard here.
  */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger RATE_LOG = LoggerFactory.getLogger("fixna.ratelimit");
 
-    private static final String[] AUTH_PREFIXES = {"/api/v1/invoice-assistant/auth/"};
     private static final String[] WRITE_PREFIXES = {
             "/api/v1/invoice-assistant/invoice-documents/", "/api/v1/invoice-assistant/invoices/",
             "/api/v1/invoice-assistant/invoice-jobs/"};
@@ -61,11 +63,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String uri = request.getRequestURI();
         if (uri == null) {
             return true;
-        }
-        for (String prefix : AUTH_PREFIXES) {
-            if (uri.startsWith(prefix)) {
-                return false;
-            }
         }
         if (!"GET".equalsIgnoreCase(request.getMethod())) {
             for (String prefix : WRITE_PREFIXES) {

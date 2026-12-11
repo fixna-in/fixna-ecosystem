@@ -26,9 +26,6 @@ import in.fixna.platform.localboost.analytics.dto.DashboardResponse;
 import in.fixna.platform.localboost.analytics.dto.MetricUpsertRequest;
 import in.fixna.platform.localboost.audience.AudienceService;
 import in.fixna.platform.localboost.audience.dto.AudienceRequest;
-import in.fixna.platform.localboost.auth.AuthService;
-import in.fixna.platform.localboost.auth.dto.AuthResponse;
-import in.fixna.platform.localboost.auth.dto.RegisterRequest;
 import in.fixna.platform.localboost.business.BusinessService;
 import in.fixna.platform.localboost.business.dto.BusinessLocationRequest;
 import in.fixna.platform.localboost.business.dto.BusinessLocationResponse;
@@ -51,6 +48,8 @@ import in.fixna.platform.localboost.geo.dto.GeoTargetRequest;
 import in.fixna.platform.localboost.lead.LeadService;
 import in.fixna.platform.localboost.lead.dto.LeadRequest;
 import in.fixna.platform.tenant.MembershipRole;
+import in.fixna.platform.identity.model.User;
+import in.fixna.platform.identity.repository.UserRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -84,7 +83,8 @@ class FixnaEndToEndTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
     }
 
-    @Autowired AuthService auth;
+    @Autowired UserRepository centralUsers;
+    @Autowired in.fixna.platform.identity.service.TenantService centralTenants;
     @Autowired BusinessService businessService;
     @Autowired CampaignService campaigns;
     @Autowired GeoTargetService geo;
@@ -99,8 +99,19 @@ class FixnaEndToEndTest {
         TenantContext.clear();
     }
 
-    private AuthResponse register(String email, String tenantName) {
-        return auth.register(new RegisterRequest(email, "Password123!", "Owner", "One", tenantName));
+    /**
+     * Fully-central fixture (CENTRAL_AUTH_PROGRESS.md Chunk 5): module auth is
+     * deleted, so each test owner is a central platform user plus a central
+     * tenant entitled to LOCALBOOST (onboarding grants OWNER automatically).
+     */
+    private record Owner(UUID userId, UUID tenantId) {}
+
+    private Owner register(String email, String tenantName) {
+        User user = centralUsers.save(User.builder()
+                .name("Owner One").email(email).passwordHash("testcontainers-only")
+                .build());
+        var tenant = centralTenants.createTenant(user.getId(), tenantName, "LOCALBOOST").tenant();
+        return new Owner(user.getId(), tenant.getId());
     }
 
     private BusinessResponse createBusiness(UUID user) {
@@ -120,7 +131,7 @@ class FixnaEndToEndTest {
 
     @Test
     void fullLocalBoostJourneyCoversRegisterToAnalyticsInDemoMode() {
-        AuthResponse owner = register("owner-" + UUID.randomUUID() + "@example.com", "Diwali Cafe");
+        Owner owner = register("owner-" + UUID.randomUUID() + "@example.com", "Diwali Cafe");
         TenantContext.set(owner.tenantId(), owner.userId(), MembershipRole.TENANT_OWNER);
 
         BusinessResponse business = createBusiness(owner.userId());
@@ -177,13 +188,13 @@ class FixnaEndToEndTest {
 
     @Test
     void crossTenantCannotAccessAnotherTenantsResources() {
-        AuthResponse a = register("a-" + UUID.randomUUID() + "@example.com", "Tenant A");
+        Owner a = register("a-" + UUID.randomUUID() + "@example.com", "Tenant A");
         TenantContext.set(a.tenantId(), a.userId(), MembershipRole.TENANT_OWNER);
         BusinessResponse bizA = createBusiness(a.userId());
         CampaignResponse camA = createCampaign(bizA.id());
         TenantContext.clear();
 
-        AuthResponse b = register("b-" + UUID.randomUUID() + "@example.com", "Tenant B");
+        Owner b = register("b-" + UUID.randomUUID() + "@example.com", "Tenant B");
         TenantContext.set(b.tenantId(), b.userId(), MembershipRole.TENANT_OWNER);
 
         assertThatThrownBy(() -> campaigns.get(camA.id()))
@@ -198,7 +209,7 @@ class FixnaEndToEndTest {
 
     @Test
     void invalidInputIsRejected() {
-        AuthResponse owner = register("invalid-" + UUID.randomUUID() + "@example.com", "Invalid Cafe");
+        Owner owner = register("invalid-" + UUID.randomUUID() + "@example.com", "Invalid Cafe");
         TenantContext.set(owner.tenantId(), owner.userId(), MembershipRole.TENANT_OWNER);
         BusinessResponse biz = createBusiness(owner.userId());
         CampaignResponse camp = createCampaign(biz.id());

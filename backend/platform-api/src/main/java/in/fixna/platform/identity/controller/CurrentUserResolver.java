@@ -10,9 +10,9 @@ import in.fixna.platform.common.web.FixnaException;
 
 /**
  * Resolves the authenticated central user id from the security context.
- * Supports both principal shapes produced by the platform filters: the
- * central session principal (user-id string) and module tenant-token
- * principals ({@code AuthenticatedUser}). Client-supplied ids are never used.
+ * The only principal shape produced by the platform filters is the central
+ * user-id string (cookie session or Bearer). Client-supplied ids are never
+ * used.
  */
 @Component
 public class CurrentUserResolver {
@@ -31,9 +31,6 @@ public class CurrentUserResolver {
             return null;
         }
         Object principal = authentication.getPrincipal();
-        if (principal instanceof in.fixna.platform.localboost.common.tenant.AuthenticatedUser au) {
-            return au.userId();
-        }
         if (principal instanceof String text) {
             try {
                 return UUID.fromString(text);

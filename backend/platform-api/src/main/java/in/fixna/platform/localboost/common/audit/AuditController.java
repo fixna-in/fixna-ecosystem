@@ -15,8 +15,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Audit log viewer (WF09). The current-tenant page is tenant-scoped from the
- * JWT; the admin variant (INTERNAL tenant) accepts an explicit tenant filter.
+ * Audit log viewer (WF09). The current-tenant page is tenant-scoped from the central session
+ * JWT; the admin variant (platform-admin gate) accepts an explicit tenant filter.
  * Metadata is returned as an opaque JSON string â€” never secrets.
  */
 @RestController
@@ -39,7 +39,7 @@ public class AuditController {
         return ResponseEntity.ok(AuditPage.of(viewer.listForCurrentTenant(action, page, size)));
     }
 
-    @Operation(summary = "Any tenant's audit events (INTERNAL platform admins only)")
+    @Operation(summary = "Any tenant's audit events (platform admins only)")
     @GetMapping("/admin/audit")
     public ResponseEntity<AuditPage> forTenant(
             @RequestParam UUID tenantId,

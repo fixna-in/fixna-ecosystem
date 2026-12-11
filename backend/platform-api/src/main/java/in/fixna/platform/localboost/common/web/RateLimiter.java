@@ -32,8 +32,13 @@ public class RateLimiter {
 
     /** Allows the hit when the key is below the quota. */
     public boolean allow(String key) {
+        return allow(key, System.nanoTime());
+    }
+
+    /** Allows the hit when the key is below the quota (injected instant; tests). */
+    boolean allow(String key, long nowNanos) {
         Deque<Long> bucket = buckets.computeIfAbsent(key, ignored -> new ArrayDeque<>());
-        long now = System.nanoTime();
+        long now = nowNanos;
         synchronized (bucket) {
             prune(bucket, now);
             if (bucket.size() >= maxHits) {
@@ -49,6 +54,11 @@ public class RateLimiter {
 
     /** Full seconds the caller should wait before retrying (0 when allowed). */
     public long retryAfterSeconds(String key) {
+        return retryAfterSeconds(key, System.nanoTime());
+    }
+
+    /** Full seconds the caller should wait before retrying (injected instant; tests). */
+    long retryAfterSeconds(String key, long nowNanos) {
         Deque<Long> bucket = buckets.get(key);
         if (bucket == null) {
             return 0;
@@ -58,7 +68,7 @@ public class RateLimiter {
                 return 0;
             }
             long oldest = bucket.peekFirst();
-            long waitNanos = windowNanos - (System.nanoTime() - oldest);
+            long waitNanos = windowNanos - (nowNanos - oldest);
             return waitNanos <= 0 ? 0 : Math.max(1, (waitNanos + 999_999_999L) / 1_000_000_000L);
         }
     }

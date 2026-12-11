@@ -252,9 +252,6 @@ public class CentralAuthController {
             return null;
         }
         Object principal = authentication.getPrincipal();
-        if (principal instanceof in.fixna.platform.localboost.common.tenant.AuthenticatedUser au) {
-            return au.userId();
-        }
         if (principal instanceof String text) {
             try {
                 return UUID.fromString(text);

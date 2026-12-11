@@ -19,7 +19,6 @@ import {
   type InvoiceExtraction,
   type InvoiceField,
 } from "@/lib/invoice-documents-api";
-import { getAccessToken } from "@/lib/api-client";
 import { ErrorState } from "@/app/providers";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -209,9 +208,10 @@ export function InvoiceDocumentIntake({
   }
 
   function handleDownload(documentId: string) {
-    const token = getAccessToken();
+    // Fully-central auth (Chunk 6): the central session cookie authenticates
+    // this fetch; there is no staff Bearer token to attach.
     fetch(invoiceDocumentContentUrl(invoiceId, documentId), {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: "include",
     })
       .then((res) => {
         if (!res.ok) throw new Error("Failed to download document");

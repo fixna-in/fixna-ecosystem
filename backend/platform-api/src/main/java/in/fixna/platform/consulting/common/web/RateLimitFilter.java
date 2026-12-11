@@ -32,8 +32,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
  * reverse proxy; rate limiting is a mitigation layer, not the credential
  * control.
  *
- * <p>Covered routes: the public auth surface ({@code /api/v1/auth/**} and
- * {@code /api/v1/portal/auth/**}) for all methods, plus write (non-GET)
+ * <p>Covered routes: write (non-GET)
  * routes for website-audit jobs and invoice document intake
  * (ADR-009, WB-09): {@code POST /website-audits/jobs},
  * {@code POST /website-audits/jobs/{id}/cancel},
@@ -50,8 +49,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger RATE_LOG = LoggerFactory.getLogger("fixna.ratelimit");
-
-    private static final String[] AUTH_PREFIXES = {"/api/v1/consulting/auth/", "/api/v1/consulting/portal/auth/"};
 
     /**
      * Write-route prefixes for audit jobs + invoice intake (WB-09). Matched
@@ -92,11 +89,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String uri = request.getRequestURI();
         if (uri == null) {
             return true;
-        }
-        for (String prefix : AUTH_PREFIXES) {
-            if (uri.startsWith(prefix)) {
-                return false;
-            }
         }
         // WB-09: write routes for audit jobs + invoice intake (POST/PUT/PATCH/
         // DELETE only Ã¢â‚¬â€ GET polling/reads stay unlimited).
