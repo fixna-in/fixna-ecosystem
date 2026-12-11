@@ -1,6 +1,7 @@
-# Fixna Ecosystem — Multi-Product Monorepo
+﻿# Fixna Ecosystem — Multi-Product Monorepo
 
-Independent products sharing docs, CI, and Java platform code. Each product deploys as its own **API + web + database** — no shared runtime or merged migrations.
+Multiple products behind **one consolidated backend**. Each product is a **module** of `backend/platform-api` (modular monolith) with its own PostgreSQL schema inside one `platform_db`, plus its own independently deployed web app. See [`AGENTS.md`](AGENTS.md) and [`PLATFORM_API_ARCHITECTURE.md`](PLATFORM_API_ARCHITECTURE.md).
+
 
 
 ## Architecture
@@ -22,10 +23,10 @@ Independent products sharing docs, CI, and Java platform code. Each product depl
 
 | Principle | Detail |
 |-----------|--------|
-| **Isolation** | Separate PostgreSQL database and Flyway history per product — never merge migrations |
+| **Isolation** | One schema per module inside `platform_db`; never merge migrations across schema directories |
 | **Tenancy** | Multi-tenant; tenant ID from auth context, never from client input |
-| **Deploy units** | API on Render (Docker); web on Vercel; DB on Render Postgres or Neon |
-| **Shared code** | Java platform lib only today; frontends are product-specific |
+| **Deploy units** | One backend image (`platform-api`, Dokploy/Render); each web app on Vercel |
+| **Shared code** | `fixna-platform-common` + shared `identity`/`contact`/`common` modules |
 
 ### Repository layout
 
@@ -33,47 +34,40 @@ Independent products sharing docs, CI, and Java platform code. Each product depl
 fixna-ecosystem/
 ├── backend/
 │   ├── libs/fixna-platform-common/   # Shared Java infrastructure
-│   ├── localboost-api/               # LocalBoost Spring Boot API
-│   ├── consulting-api/               # Consulting MVP v1.0.0
-│   ├── website-audit-api/            # Website Audit Spring Boot API
-│   ├── invoice-assistant-api/        # Invoice Assistant Spring Boot API
-│   └── hospitality-api/              # Hospitality Spring Boot API
+│   └── platform-api/                 # Consolidated backend (all product modules)
 ├── frontend/
 │   ├── localboost-web/               # Next.js admin app
 │   ├── consulting-web/               # Next.js admin + portal + public site
 │   ├── website-audit-web/            # Next.js audit dashboard
 │   ├── invoice-assistant-web/        # Next.js invoice review app
-│   └── hospitality-web/              # Next.js hospitality platform
+│   ├── hospitality-web/              # Next.js hospitality platform
+│   └── fixna-web/                    # Corporate site
 ├── docs/                             # Architecture, deployment, requirements
 ├── scripts/                          # Dev lifecycle scripts
 ├── tools/                            # SQL, demo utilities
 ├── ai/                               # AI prompts/schemas (LocalBoost)
-├── docker-compose.yml                # Local Postgres + Redis + Mailhog
-├── render-localboost.yaml            # Render blueprint — LocalBoost API
-├── render-consulting.yaml            # Render blueprint — Consulting API
-├── render-website-audit.yaml         # Render blueprint — Website Audit API
-├── render-invoice-assistant.yaml     # Render blueprint — Invoice Assistant API
-└── render-hospitality.yaml           # Render blueprint — Hospitality API
+├── docker-compose.yml                # Local platform_db + Redis + Mailhog
+└── render-platform-api.yaml          # Render blueprint — shared backend
 ```
 
-Layer pattern for each product: `backend/{product}-api` + `frontend/{product}-web` + `render-{product}.yaml`. See [`docs/scaffolding.md`](docs/scaffolding.md).
+Backend: `backend/platform-api` (all modules) + `backend/libs/fixna-platform-common`. Web: one app per product under `frontend/`. See [`docs/scaffolding.md`](docs/scaffolding.md).
 
 ---
 
 ## Products & technology
 
-| Product | Domain | Backend | Frontend | Status |
-|---------|--------|---------|----------|--------|
-| **LocalBoost** | Campaigns, businesses, leads, analytics | Spring Boot 3.5.6, Java 21, Flyway, Redis | Next.js 16, React 19, TanStack Query | ✅ In monorepo; prod still on standalone repo until cutover |
-| **Consulting** | CRM, projects, meetings, proposals, invoicing, portal, public site, AI | Spring Boot 3.5.6, Java 21, Flyway | Next.js 16, React 19, TanStack Query | ✅ MVP v1.0.0 (Phases 1–10) |
-| **Website Audit** | Technical SEO, performance, accessibility, security | Spring Boot 3.5.6, Java 21, Flyway | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://websiteaudit.fixna.in |
-| **Invoice Assistant** | Invoice/receipt extraction, review, export | Spring Boot 3.5.6, Java 21, Flyway | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://invoice.fixna.in |
-| **Hospitality** | Hotel & hospitality operations | Spring Boot 3.5.6, Java 21, Flyway | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://hospitality.fixna.in |
+| Product | Domain | Backend module | Frontend | Status |
+|---------|--------|---------------|----------|--------|
+| **LocalBoost** | Campaigns, businesses, leads, analytics | `localboost` (`/api/v1/localboost`) | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://app.fixna.in |
+| **Consulting** | CRM, projects, meetings, proposals, invoicing, portal, public site, AI | `consulting` (`/api/v1/consulting`) | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://consulting.fixna.in |
+| **Website Audit** | Technical SEO, performance, accessibility, security | `websiteaudit` (`/api/v1/website-audit`) | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://websiteaudit.fixna.in |
+| **Invoice Assistant** | Invoice/receipt extraction, review, export | `invoiceassistant` (`/api/v1/invoice-assistant`) | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://invoice.fixna.in |
+| **Hospitality** | Hotel & hospitality operations | `hospitality` (`/api/v1/hospitality`) | Next.js 16, React 19, TanStack Query | ✅ LIVE — https://hospitality.fixna.in |
 
-### Backend stack (all APIs)
+### Backend stack
 
-- **Java 21** · **Spring Boot 3.5.6** · **PostgreSQL 18** · **Flyway 11.20** · **Port 80 (Traefik routing)**
-- REST under `/api/v1/*` · JWT auth · RBAC · tenant-scoped data access
+- **Java 21** · **Spring Boot 3.5.6** · **PostgreSQL 18** · **Flyway** · **Port 80 (Traefik routing)**
+- REST under `/api/v1/{module}/*` · JWT auth · RBAC · tenant-scoped data access
 - Shared lib: [`backend/libs/fixna-platform-common`](backend/libs/fixna-platform-common) — request IDs, CORS, security headers, global errors, password config
 
 ### Frontend stack (all web apps)
@@ -88,15 +82,16 @@ Layer pattern for each product: `backend/{product}-api` + `frontend/{product}-we
 
 ### Production
 
-| Product | Web (UI) | API base | Health |
-|---------|----------|----------|--------|
-| **LocalBoost** | https://localboost.fixna.in | https://api.localbost.fixna.in/api | https://api.localbost.fixna.in/api/v1/health |
-| **Consulting** | https://consulting.fixna.in _(planned)_ | https://api.consulting.fixna.in/api _(planned)_ | `/api/v1/health/ready` |
-| **Website Audit** | https://websiteaudit.fixna.in | https://api.websiteaudit.fixna.in/api | `/api/v1/health` |
-| **Invoice Assistant** | https://invoice.fixna.in | https://api.invoice.fixna.in/api | `/api/v1/health` |
-| **Hospitality** | https://hospitality.fixna.in | https://api.hospitality.fixna.in/api | `/api/v1/health` |
+| Product | Web (UI) | API base (shared platform-api host) |
+|---------|----------|-------------------------------------|
+| **LocalBoost** | https://app.fixna.in | `https://<api-host>/api/v1/localboost` |
+| **Consulting** | https://consulting.fixna.in | `https://<api-host>/api/v1/consulting` |
+| **Website Audit** | https://websiteaudit.fixna.in | `https://<api-host>/api/v1/website-audit` |
+| **Invoice Assistant** | https://invoice.fixna.in | `https://<api-host>/api/v1/invoice-assistant` |
+| **Hospitality** | https://hospitality.fixna.in | `https://<api-host>/api/v1/hospitality` |
+| **Fixna (corporate)** | https://fixna.in | shared `identity`/`contact` surface |
 
-LocalBoost production currently runs from the standalone `fixna-localboost` repo; ecosystem copy is ready for cutover.
+There is no per-product API host anymore — deploy the shared backend once (Dokploy `api.platform.fixna.in` / Render `fixna-platform-api`) and point every web app at its module prefix. Full checklists: [`docs/deployment/README.md`](docs/deployment/README.md).
 
 ### Custom domain and CNAME configuration
 
@@ -104,27 +99,24 @@ Configure the following DNS records in the domain provider:
 
 | Service | Hostname | Target | DNS record |
 |---------|----------|--------|------------|
-| LocalBoost web | `localboost.fixna.in` | Vercel or frontend deployment hostname | `CNAME` |
-| LocalBoost API | `api.localbost.fixna.in` | Render web service hostname | `CNAME` |
-| Consulting web | `consulting.fixna.in` | Vercel or frontend deployment hostname | `CNAME` |
-| Consulting API | `api.consulting.fixna.in` | Render web service hostname | `CNAME` |
-| Website Audit web | `websiteaudit.fixna.in` | Vercel or frontend deployment hostname | `CNAME` |
-| Website Audit API | `api.websiteaudit.fixna.in` | Render web service hostname | `CNAME` |
-| Invoice Assistant web | `invoice.fixna.in` | Vercel or frontend deployment hostname | `CNAME` |
-| Invoice Assistant API | `api.invoice.fixna.in` | Render web service hostname | `CNAME` |
-| Hospitality web | `hospitality.fixna.in` | Vercel or frontend deployment hostname | `CNAME` |
-| Hospitality API | `api.hospitality.fixna.in` | Render web service hostname | `CNAME` |
+| LocalBoost web | `app.fixna.in` | Vercel deployment hostname | `CNAME` |
+| Consulting web | `consulting.fixna.in` | Vercel deployment hostname | `CNAME` |
+| Website Audit web | `websiteaudit.fixna.in` | Vercel deployment hostname | `CNAME` |
+| Invoice Assistant web | `invoice.fixna.in` | Vercel deployment hostname | `CNAME` |
+| Hospitality web | `hospitality.fixna.in` | Vercel deployment hostname | `CNAME` |
+| Platform API (shared) | `api.platform.fixna.in` | Dokploy/Render service hostname | `CNAME` |
 
-The target for each `CNAME` is the hostname provided by the deployment platform, for example `fixna-localboost-api.onrender.com` or `fixna-consulting-api.onrender.com`. Do not use an IP address as the target.
+Do not use an IP address as the target.
 
-Render setup:
+Dokploy setup: attach the production domain to the **single** `platform-api` service (Traefik terminates HTTPS → container port 80). See [`docs/DOKPLOY_DEPLOY.md`](docs/DOKPLOY_DEPLOY.md).
 
-1. Open the Render web service and select **Settings → Custom Domains**.
-2. Add the API hostname, for example `api.localbost.fixna.in`.
+Render setup (alternative host):
+
+1. Open the `fixna-platform-api` web service and select **Settings → Custom Domains**.
+2. Add the API hostname, for example `api.platform.fixna.in`.
 3. Copy the value shown by Render for the domain verification record.
 4. Add the returned verification record in the DNS provider.
-5. Repeat for the additional API or web hostname.
-6. Wait for DNS propagation and confirm that the domain shows HTTPS in Render.
+5. Wait for DNS propagation and confirm that the domain shows HTTPS in Render.
 
 Vercel setup:
 
@@ -139,30 +131,31 @@ After the DNS records are verified, update the deployed application and frontend
 
 | Endpoint | Service | Response | Status |
 |----------|---------|----------|--------|
-| `/api/v1/health` | LocalBoost and Consulting | Aggregated component health, application version, and deployment timestamp | `200` when healthy; otherwise `503` |
-| `/api/v1/health/readiness` | LocalBoost | Deployment readiness | `200` when ready; otherwise `503` |
-| `/api/v1/health/ready` | Consulting | Deployment readiness | `200` when ready; otherwise `503` |
-| `/actuator/health` | LocalBoost and Consulting | Spring Boot actuator health with component details when enabled | `200` or `503` |
+| `/api/v1/health/ready` | platform-api (all modules) | Deployment readiness probe | `200` when ready; otherwise `503` |
+| `/actuator/health` | platform-api | Spring Boot actuator health | `200` or `503` |
 
 Example:
 
 ```bash
-curl -i http://localhost:8080/api/v1/health/readiness
-curl -i http://localhost:8081/api/v1/health/ready
+curl -i http://localhost:8080/api/v1/health/ready
 curl -i http://localhost:8080/actuator/health
 ```
 
-The readiness endpoints return a JSON body such as `{"status":"READY","service":"fixna-localboost-backend","timestamp":"..."}`. Use the aggregated health endpoint for operational status and the readiness endpoint for load balancer or deployment checks.
+Use `/api/v1/health/ready` as the load-balancer / deployment health check — it is the `healthCheckPath` in `render-platform-api.yaml` and the Dokploy / Docker `HEALTHCHECK` probe.
 
 ### Local development
 
-| Product | Web (UI) | API base | Default DB |
-|---------|----------|----------|------------|
-| **LocalBoost** | http://localhost:3000 | http://localhost:8080/api | `localboost` @ localhost:**5432** |
-| **Consulting** | http://localhost:3001 | http://localhost:8081/api | `consulting` @ localhost:**5432** |
-| **Website Audit** | http://localhost:3003 | http://localhost:8082/api | `website_audit` @ localhost:**5434** |
-| **Invoice Assistant** | http://localhost:3004 | http://localhost:8083/api | `invoice_assistant` @ localhost:**5435** |
-| **Hospitality** | http://localhost:3005 | http://localhost:8084/api | `hospitality` @ localhost:**5436** |
+One backend on `127.0.0.1:8080` (compose-published); every web app points at its module prefix on that host.
+
+| Product | Web (UI) | API base |
+|---------|----------|----------|
+| **LocalBoost** | http://localhost:3000 | http://localhost:8080/api/v1/localboost |
+| **Consulting** | http://localhost:3001 | http://localhost:8080/api/v1/consulting |
+| **Hospitality** | http://localhost:3002 | http://localhost:8080/api/v1/hospitality |
+| **Website Audit** | http://localhost:3003 | http://localhost:8080/api/v1/website-audit |
+| **Invoice Assistant** | http://localhost:3004 | http://localhost:8080/api/v1/invoice-assistant |
+
+Database: `platform_db` @ `127.0.0.1:5432` (one schema per module).
 
 **Optional containerized infrastructure** (from `docker compose up -d`):
 
@@ -199,24 +192,25 @@ The readiness endpoints return a JSON body such as `{"status":"READY","service":
 | `/portal` | Client portal |
 | `/ai` | AI assistant (mock provider) |
 
-### API surface (Consulting)
+### API surface
 
-All authenticated routes use `/api/v1/*` unless noted.
+All module routes live under `/api/v1/{module}/*`; the shared surface is
+`/api/v1/health/**`, `/api/v1/contact`, `/api/v1/platform/auth/**`. See
+[`API_COMPATIBILITY_REPORT.md`](API_COMPATIBILITY_REPORT.md).
 
 | Prefix | Area |
 |--------|------|
-| `/api/v1/auth` | Staff login, refresh |
-| `/api/v1/clients` | CRM |
-| `/api/v1/services` | Service catalog |
-| `/api/v1/profile` | Tenant profile |
-| `/api/v1/meetings` | Meetings |
-| `/api/v1/proposals`, `/invoices`, `/projects`, `/engagements` | Delivery & billing |
-| `/api/v1/portal`, `/api/v1/portal/auth` | Client portal |
-| `/api/v1/public/sites` | Public website (unauthenticated) |
-| `/api/v1/ai` | AI assistant |
-| `/api/v1/health`, `/actuator/health` | Health & readiness |
+| `/api/v1/consulting/clients`, `/projects`, `/meetings`, `/proposals`, `/invoices` | Consulting CRM & delivery |
+| `/api/v1/consulting/portal/auth`, `/portal` | Client portal |
+| `/api/v1/consulting/public/sites` | Public website (unauthenticated) |
+| `/api/v1/consulting/ai` | Consulting AI assistant (mock provider) |
+| `/api/v1/localboost/{businesses,campaigns,leads,auth}` | LocalBoost |
+| `/api/v1/website-audit/{auth,website-audits}` | Website Audit |
+| `/api/v1/invoice-assistant/{auth,invoice-documents}` | Invoice Assistant |
+| `/api/v1/hospitality/{auth,…}` | Hospitality |
+| `/api/v1/health/ready`, `/actuator/health` | Health & readiness |
 
-LocalBoost API follows the same `/api/v1/*` convention (campaigns, businesses, leads, auth, health). OpenAPI available in non-prod profiles.
+OpenAPI available in non-prod profiles.
 
 ---
 
@@ -237,156 +231,46 @@ docker compose up -d
 
 ### 2. Environment variables
 
-Create product-specific files before running the apps. Never commit real secrets or production credentials.
+Copy the root [`.env.example`](.env.example) to `.env` (never commit real secrets). There is **one backend**: `backend/platform-api`, configured by a single env set. Per-product integration deltas (Razorpay, file storage, AI mock) are module-scoped keys in that same env — see the product checklists in [`docs/deployment/`](docs/deployment/).
 
-#### LocalBoost API (`backend/localboost-api`)
+#### platform-api (`backend/platform-api`) — one env set for all modules
 
 | Variable | Local value | Production value |
 |----------|-------------|------------------|
 | `SPRING_PROFILES_ACTIVE` | `local` | `prod` |
-| `SERVER_PORT` | `8080` | Render `PORT` |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/fixna` | Render PostgreSQL connection string |
-| `POSTGRES_USER` | `fixna` | Render PostgreSQL user |
-| `POSTGRES_PASSWORD` | `change-me` | Render PostgreSQL password |
-| `FIXNA_JWT_SECRET` | Long random secret | Render secret, never committed |
-| `FIXNA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | `https://localboost.fixna.in` |
+| `SERVER_PORT` | `80` (8080 via compose/nativ­e run) | `80` |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/platform_db` | PostgreSQL connection string (`platform_db`) |
+| `DATABASE_USERNAME` / `DATABASE_PASSWORD` | `platform_user` / secret | `platform_user` / secret (never committed) |
+| `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` | `fixna_user` / secret (optional locally) | `fixna_user` / secret |
+| `FIXNA_JWT_SECRET` | dev secret, ≥32 bytes | ≥32 bytes, never committed |
+| `FIXNA_CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://localhost:3004` | All production web origins |
 | `FIXNA_APP_ENV` | `local` | `prod` |
-| `FIXNA_AI_PROVIDER` | `mock` | `mock` |
-| `FIXNA_PLATFORM_MODE` | `mock` | `mock` |
+| `FIXNA_AI_PROVIDER` / `FIXNA_PLATFORM_MODE` | `mock` / `mock` | `mock` / `mock` |
 | `FIXNA_BILLING_DEFAULT_PLAN` | `FREE` | `STARTER` |
-| `REDIS_URL` | `redis://localhost:6379` | Redis service URL or omitted when unavailable |
+| `FIXNA_FILE_STORAGE_PATH` | `./data/files` | Persistent volume path (see deployment checklists) |
+| `FIXNA_RAZORPAY_*` | unset | LocalBoost billing keys when live billing is enabled |
+| `REDIS_URL` | `redis://localhost:6379` | Redis service URL or omitted (Redis excluded from health) |
 | `FIXNA_HSTS_ENABLED` | `false` | `true` |
+| `FIXNA_JWT_ACCESS_TTL` / `FIXNA_JWT_REFRESH_TTL` | `PT15M` / `P7D` | `PT15M` / `P7D` |
+| `FIXNA_RATE_LIMIT_PER_IP_PER_MINUTE` | `100` | `100` |
+| `DB_POOL_MAX` / `DB_POOL_MIN` / `DB_CONN_TIMEOUT_MS` | `20` / `2` / `5000` | `50` / `10` / `2000` |
 | `OTEL_EXPORTER_OTLP_ENABLED` | `false` | `false` |
-| `FIXNA_JWT_ACCESS_TTL` | `PT15M` | `PT15M` |
-| `FIXNA_JWT_REFRESH_TTL` | `P7D` | `P7D` |
-| `FIXNA_RATE_LIMIT_PER_IP_PER_MINUTE` | `20` | `20` |
-| `DB_POOL_MAX` | `10` | `10` |
-| `DB_POOL_MIN` | `2` | `2` |
-| `DB_CONN_TIMEOUT_MS` | `5000` | `5000` |
 
-#### Consulting API (`backend/consulting-api`)
+#### Web apps (`frontend/*/.env.local`)
 
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `SPRING_PROFILES_ACTIVE` | `local` | `prod` |
-| `SERVER_PORT` | `8081` | Render `PORT` |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5433/consulting` | Render PostgreSQL connection string |
-| `POSTGRES_USER` | `postgres` | Render PostgreSQL user |
-| `POSTGRES_PASSWORD` | `change-me` | Render PostgreSQL password |
-| `FIXNA_JWT_SECRET` | Long random secret | Render secret, never committed |
-| `FIXNA_CORS_ALLOWED_ORIGINS` | `http://localhost:3001,http://127.0.0.1:3001` | `https://fixna-ecosystem-consulting.vercel.app,https://consulting.fixna.in` |
-| `FIXNA_APP_ENV` | `local` | `prod` |
-| `FIXNA_HSTS_ENABLED` | `false` | `true` |
-| `FIXNA_FILE_STORAGE_PATH` | `./data/files` | Persistent storage path provided by the deployment |
-| `FIXNA_JWT_ACCESS_TTL` | `PT15M` | `PT15M` |
-| `FIXNA_JWT_REFRESH_TTL` | `P7D` | `P7D` |
-| `DB_POOL_MAX` | `10` | `10` |
-| `DB_POOL_MIN` | `2` | `2` |
-| `DB_CONN_TIMEOUT_MS` | `5000` | `5000` |
-| `FIXNA_TEST_DATA_ENABLED` | `false` | `false` |
-| `FIXNA_TEST_USER_PASSWORD` | Empty | Empty |
-| `FIXNA_DEPLOYED_AT` | Empty | Optional ISO-8601 deployment timestamp |
+| Web app | Local `NEXT_PUBLIC_API_BASE_URL` | Production `NEXT_PUBLIC_API_BASE_URL` |
+|---------|----------------------------------|----------------------------------------|
+| localboost-web | `http://localhost:8080/api/v1/localboost` | `https://<api-host>/api/v1/localboost` |
+| consulting-web | `http://localhost:8080/api/v1/consulting` | `https://<api-host>/api/v1/consulting` |
+| hospitality-web | `http://localhost:8080/api/v1/hospitality` | `https://<api-host>/api/v1/hospitality` |
+| website-audit-web | `http://localhost:8080/api/v1/website-audit` | `https://<api-host>/api/v1/website-audit` |
+| invoice-assistant-web | `http://localhost:8080/api/v1/invoice-assistant` | `https://<api-host>/api/v1/invoice-assistant` |
 
-#### LocalBoost web (`frontend/localboost-web`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8080/api` | `https://localboost-api.fixna.in/api` |
-| `NEXT_PUBLIC_APP_ENV` | `local` | `prod` |
-
-#### Consulting web (`frontend/consulting-web`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8081/api` | `https://api.consulting.fixna.in/api` |
-| `NEXT_PUBLIC_APP_ENV` | `local` | `prod` |
-
-#### Website Audit API (`backend/website-audit-api`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `SPRING_PROFILES_ACTIVE` | `local` | `prod` |
-| `SERVER_PORT` | `8082` | Render `PORT` |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5434/website_audit` | Render PostgreSQL connection string |
-| `POSTGRES_USER` | `postgres` | Render PostgreSQL user |
-| `POSTGRES_PASSWORD` | `change-me` | Render PostgreSQL password |
-| `FIXNA_JWT_SECRET` | Long random secret | Render secret, never committed |
-| `FIXNA_CORS_ALLOWED_ORIGINS` | `http://localhost:3003,http://127.0.0.1:3003` | `https://websiteaudit.fixna.in` |
-| `FIXNA_APP_ENV` | `local` | `prod` |
-| `FIXNA_HSTS_ENABLED` | `false` | `true` |
-| `FIXNA_JWT_ACCESS_TTL` | `PT15M` | `PT15M` |
-| `FIXNA_JWT_REFRESH_TTL` | `P7D` | `P7D` |
-| `DB_POOL_MAX` | `10` | `10` |
-| `DB_POOL_MIN` | `2` | `2` |
-| `DB_CONN_TIMEOUT_MS` | `5000` | `5000` |
-
-#### Invoice Assistant API (`backend/invoice-assistant-api`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `SPRING_PROFILES_ACTIVE` | `local` | `prod` |
-| `SERVER_PORT` | `8083` | Render `PORT` |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5435/invoice_assistant` | Render PostgreSQL connection string |
-| `POSTGRES_USER` | `postgres` | Render PostgreSQL user |
-| `POSTGRES_PASSWORD` | `change-me` | Render PostgreSQL password |
-| `FIXNA_JWT_SECRET` | Long random secret | Render secret, never committed |
-| `FIXNA_CORS_ALLOWED_ORIGINS` | `http://localhost:3004,http://127.0.0.1:3004` | `https://invoice.fixna.in` |
-| `FIXNA_APP_ENV` | `local` | `prod` |
-| `FIXNA_HSTS_ENABLED` | `false` | `true` |
-| `FIXNA_FILE_STORAGE_PATH` | `./data/invoice-files` | `/var/data/invoice-files` (with persistent disk) |
-| `FIXNA_JWT_ACCESS_TTL` | `PT15M` | `PT15M` |
-| `FIXNA_JWT_REFRESH_TTL` | `P7D` | `P7D` |
-| `DB_POOL_MAX` | `10` | `10` |
-| `DB_POOL_MIN` | `2` | `2` |
-| `DB_CONN_TIMEOUT_MS` | `5000` | `5000` |
-
-#### Hospitality API (`backend/hospitality-api`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `SPRING_PROFILES_ACTIVE` | `local` | `prod` |
-| `SERVER_PORT` | `8084` | Render `PORT` |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5436/hospitality` | Render PostgreSQL connection string |
-| `POSTGRES_USER` | `postgres` | Render PostgreSQL user |
-| `POSTGRES_PASSWORD` | `change-me` | Render PostgreSQL password |
-| `REDIS_URL` | `redis://localhost:6379` | Optional — omit when unavailable (Redis is excluded from health) |
-| `FIXNA_JWT_SECRET` | Long random secret | Render secret, never committed |
-| `FIXNA_CORS_ALLOWED_ORIGINS` | `http://localhost:3005,http://127.0.0.1:3005` | `https://hospitality.fixna.in` |
-| `FIXNA_APP_ENV` | `local` | `prod` |
-| `FIXNA_HSTS_ENABLED` | `false` | `true` |
-| `FIXNA_JWT_ACCESS_TTL` | `PT15M` | `PT15M` |
-| `FIXNA_JWT_REFRESH_TTL` | `P7D` | `P7D` |
-| `DB_POOL_MAX` | `10` | `10` |
-| `DB_POOL_MIN` | `2` | `2` |
-| `DB_CONN_TIMEOUT_MS` | `5000` | `5000` |
-
-#### Website Audit web (`frontend/website-audit-web`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8082/api` | `https://api.websiteaudit.fixna.in/api` |
-| `NEXT_PUBLIC_APP_ENV` | `local` | `prod` |
-
-#### Invoice Assistant web (`frontend/invoice-assistant-web`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8083/api` | `https://api.invoice.fixna.in/api` |
-| `NEXT_PUBLIC_APP_ENV` | `local` | `prod` |
-
-#### Hospitality web (`frontend/hospitality-web`)
-
-| Variable | Local value | Production value |
-|----------|-------------|------------------|
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8084/api` | `https://api.hospitality.fixna.in/api` |
-| `NEXT_PUBLIC_APP_ENV` | `local` | `prod` |
-
-> The current Consulting API client adds `/v1` automatically. For other clients, the API URL may be configured with `/api/v1` instead.
+`NEXT_PUBLIC_APP_ENV=local` locally, `prod` in production. Legacy `.../api` bases are upgraded automatically by the clients.
 
 #### Environment templates
 
-A complete root template is available at [`\.env.example`](.env.example). For LocalBoost web, use [`frontend/localboost-web/.env.example`](frontend/localboost-web/.env.example).
-
+Root template: [`.env.example`](.env.example). Per-web templates: `frontend/*/.env.example`.
 ### 3. Bootstrap Maven (once per clone, or after platform-common changes)
 
 Product APIs depend on `fixna-platform-common:1.0.0`. Install it before building a single product:
@@ -402,65 +286,44 @@ npm run bootstrap:maven
 npm install
 ```
 
-### 5. Run APIs
+### 5. Run the API
+
+One backend for all products (`platform_db` @ `127.0.0.1:5432` from step 1):
 
 ```bash
-# LocalBoost — port 8080, DB localhost:5432/fixna
-mvn -f backend/localboost-api/pom.xml spring-boot:run
+# Native run (local profile) — API on :8080
+mvn -f backend/platform-api/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
 
-# Consulting — port 8081, native PostgreSQL localhost:5432/consulting
-SPRING_PROFILES_ACTIVE="local" POSTGRES_USER="postgres" POSTGRES_PASSWORD="admin" mvn -f backend/consulting-api/pom.xml spring-boot:run
-
-# Website Audit — port 8082, native PostgreSQL localhost:5434/website_audit
-SPRING_PROFILES_ACTIVE="local" POSTGRES_USER="postgres" POSTGRES_PASSWORD="admin" mvn -f backend/website-audit-api/pom.xml spring-boot:run
-
-# Invoice Assistant — port 8083, native PostgreSQL localhost:5435/invoice_assistant
-SPRING_PROFILES_ACTIVE="local" POSTGRES_USER="postgres" POSTGRES_PASSWORD="admin" mvn -f backend/invoice-assistant-api/pom.xml spring-boot:run
-
-# Hospitality — port 8084, native PostgreSQL localhost:5436/hospitality
-SPRING_PROFILES_ACTIVE="local" POSTGRES_USER="postgres" POSTGRES_PASSWORD="admin" mvn -f backend/hospitality-api/pom.xml spring-boot:run
+# …or containerized
+docker compose up -d platform-api   # published on 127.0.0.1:8080
 ```
 
 ### 6. Run web apps
 
-Copy env files before first run:
+Copy each app's `.env.example` to `.env.local` (they already point at
+`http://localhost:8080/api/v1/{module}`):
 
 ```bash
-# LocalBoost — see frontend/localboost-web/.env.example
 cp frontend/localboost-web/.env.example frontend/localboost-web/.env.local
-
-# Consulting
-echo NEXT_PUBLIC_API_BASE_URL=http://localhost:8081/api > frontend/consulting-web/.env.local
-echo NEXT_PUBLIC_APP_ENV=local >> frontend/consulting-web/.env.local
-
-# Website Audit
-echo NEXT_PUBLIC_API_BASE_URL=http://localhost:8082/api > frontend/website-audit-web/.env.local
-echo NEXT_PUBLIC_APP_ENV=local >> frontend/website-audit-web/.env.local
-
-# Invoice Assistant
-echo NEXT_PUBLIC_API_BASE_URL=http://localhost:8083/api > frontend/invoice-assistant-web/.env.local
-echo NEXT_PUBLIC_APP_ENV=local >> frontend/invoice-assistant-web/.env.local
-
-# Hospitality
-echo NEXT_PUBLIC_API_BASE_URL=http://localhost:8084/api > frontend/hospitality-web/.env.local
-echo NEXT_PUBLIC_APP_ENV=local >> frontend/hospitality-web/.env.local
+cp frontend/consulting-web/.env.example frontend/consulting-web/.env.local 2>/dev/null || true
+# …and so on for hospitality-web, website-audit-web, invoice-assistant-web
 ```
 
 ```bash
 npm --prefix frontend/localboost-web run dev           # http://localhost:3000
 npm --prefix frontend/consulting-web run dev           # http://localhost:3001
+npm --prefix frontend/hospitality-web run dev          # http://localhost:3002
 npm --prefix frontend/website-audit-web run dev        # http://localhost:3003
 npm --prefix frontend/invoice-assistant-web run dev    # http://localhost:3004
-npm --prefix frontend/hospitality-web run dev          # http://localhost:3005
 ```
 
 ### Build & test (all products)
 
 ```bash
-mvn -f pom.xml clean test                         # 372 tests (229 LocalBoost + 136 Consulting + 7 platform-common)
-npm run build:all                                 # localboost-web + consulting-web
-npm run test:all-apis                             # Maven tests per API
-npm run package:all-apis                          # JAR packages
+npm run test:platform-common   # fixna-platform-common tests
+npm run test:platform-api      # consolidated backend tests (all modules)
+npm run package:platform-api   # JAR package
+npm run build:all              # localboost-web + consulting-web (see ci.yml for all 6)
 ```
 
 | Script | Action |
@@ -471,57 +334,43 @@ npm run package:all-apis                          # JAR packages
 | `npm run build:website-audit` | Production build — Website Audit web |
 | `npm run build:invoice-assistant` | Production build — Invoice Assistant web |
 | `npm run build:hospitality` | Production build — Hospitality web |
-| `npm run test:localboost-api` | LocalBoost API tests |
-| `npm run test:consulting-api` | Consulting API tests |
-| `npm run test:website-audit-api` | Website Audit API tests |
-| `npm run test:invoice-assistant-api` | Invoice Assistant API tests |
-| `npm run test:hospitality-api` | Hospitality API tests |
-
-| Module | API tests |
-|--------|-----------|
-| LocalBoost | 229 |
-| Consulting | 136 |
-| Website Audit | 9 |
-| Invoice Assistant | 15 |
-| Hospitality | TBD |
-| Platform common | 7 |
-| **Total** | **396+** |
+| `npm run build:fixna` | Production build — corporate site |
+| `npm run test:platform-api` | Consolidated backend tests |
+| `npm run test:platform-common` | Shared lib tests |
 
 ---
 
 ## Deployment
 
-Each product ships independently.
+One backend deploy ships all modules; each web app deploys independently.
 
-| Layer | LocalBoost | Consulting | Website Audit | Invoice Assistant | Hospitality |
-|-------|------------|------------|---------------|-------------------|-------------|
-| **API** | Render — [`render-localboost.yaml`](render-localboost.yaml) | Render — [`render-consulting.yaml`](render-consulting.yaml) | Render — [`render-website-audit.yaml`](render-website-audit.yaml) | Render — [`render-invoice-assistant.yaml`](render-invoice-assistant.yaml) | Render — [`render-hospitality.yaml`](render-hospitality.yaml) |
-| **Web** | Vercel — root `frontend/localboost-web` | Vercel — root `frontend/consulting-web` | Vercel — root `frontend/website-audit-web` | Vercel — root `frontend/invoice-assistant-web` | Vercel — root `frontend/hospitality-web` |
-| **Database** | Render Postgres or Neon (`fixna`) | Render Postgres (`consulting`) | Render Postgres (`website_audit`) | Render Postgres (`invoice_assistant`) | Render Postgres (`hospitality`) |
-| **Region** | Singapore | Oregon | Singapore | Singapore | Singapore |
+| Surface | Host | Blueprint / pipeline |
+|---------|------|----------------------|
+| Backend (all modules) | Dokploy (primary) / Render | [`render-platform-api.yaml`](render-platform-api.yaml) · `.github/workflows/build-apis.yml` → `ghcr.io/fixna-in/platform-api` |
+| Web apps (×6) | Vercel / Dokploy (`fixna-web`) | per-app root under `frontend/` |
+| Database | PostgreSQL `platform_db` (one per environment) | one schema per module — see [`docs/database/README.md`](docs/database/README.md) |
 
 ### API deploy (Docker)
 
+One image, built from the repo root (context includes
+`fixna-platform-common`), container port `80`, health `GET /api/v1/health/ready`:
+
 ```bash
-# All use monorepo context (includes fixna-platform-common)
-docker build -f backend/localboost-api/Dockerfile -t fixna-localboost-api .
-docker build -f backend/consulting-api/Dockerfile -t fixna-consulting-api .
-docker build -f backend/website-audit-api/Dockerfile -t fixna-website-audit-api .
-docker build -f backend/invoice-assistant-api/Dockerfile -t fixna-invoice-assistant-api .
-docker build -f backend/hospitality-api/Dockerfile -t fixna-hospitality-api .
+docker build -f backend/platform-api/Dockerfile -t fixna-platform-api .
 ```
 
-Required production env vars: `SPRING_PROFILES_ACTIVE=prod`, `FIXNA_JWT_SECRET`, `FIXNA_CORS_ALLOWED_ORIGINS`, `SPRING_DATASOURCE_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`.
+Required production env vars: `SPRING_PROFILES_ACTIVE=prod`, `FIXNA_JWT_SECRET`, `FIXNA_CORS_ALLOWED_ORIGINS`, `SPRING_DATASOURCE_URL` (`platform_db`), `DATABASE_PASSWORD` (`platform_user`), `SPRING_FLYWAY_PASSWORD` (`fixna_user`). See [`.env.example`](.env.example) and [`docs/DOKPLOY_DEPLOY.md`](docs/DOKPLOY_DEPLOY.md).
 
 ### Web deploy (Vercel)
 
 | Product | Root directory | `NEXT_PUBLIC_API_BASE_URL` |
 |---------|----------------|----------------------------|
-| LocalBoost | `frontend/localboost-web` | `https://api.fixna.in/api` |
-| Consulting | `frontend/consulting-web` | `https://api.consulting.fixna.in/api` |
-| Website Audit | `frontend/website-audit-web` | `https://api.websiteaudit.fixna.in/api` |
-| Invoice Assistant | `frontend/invoice-assistant-web` | `https://api.invoice.fixna.in/api` |
-| Hospitality | `frontend/hospitality-web` | `https://api.hospitality.fixna.in/api` |
+| LocalBoost | `frontend/localboost-web` | `https://<api-host>/api/v1/localboost` |
+| Consulting | `frontend/consulting-web` | `https://<api-host>/api/v1/consulting` |
+| Website Audit | `frontend/website-audit-web` | `https://<api-host>/api/v1/website-audit` |
+| Invoice Assistant | `frontend/invoice-assistant-web` | `https://<api-host>/api/v1/invoice-assistant` |
+| Hospitality | `frontend/hospitality-web` | `https://<api-host>/api/v1/hospitality` |
+| Fixna (corporate) | `frontend/fixna-web` | `NEXT_PUBLIC_SITE_URL=https://www.fixna.in` (no API base) |
 
 Full checklists: [`docs/deployment/localboost.md`](docs/deployment/localboost.md) · [`docs/deployment/consulting.md`](docs/deployment/consulting.md) · [`docs/deployment/website-audit.md`](docs/deployment/website-audit.md) · [`docs/deployment/invoice-assistant.md`](docs/deployment/invoice-assistant.md) · [`docs/deployment/hospitality.md`](docs/deployment/hospitality.md)
 
@@ -537,7 +386,6 @@ Full checklists: [`docs/deployment/localboost.md`](docs/deployment/localboost.md
 | Scaffolding new products | [`docs/scaffolding.md`](docs/scaffolding.md) |
 | Database migrations | [`docs/database/README.md`](docs/database/README.md) |
 | Deployment | [`docs/deployment/`](docs/deployment/) |
-| Memory bank (agent context) | [`docs/memory-bank/`](docs/memory-bank/) |
-| Changelog | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) |
+| Implementation status | [`docs/implementation-status.md`](docs/implementation-status.md) |
 
-**Rule:** each product has its own Flyway migration history — **never merge migrations** between `consulting-api` and `localboost-api`.
+**Rule:** each module has its own Flyway migration history — **never merge migrations** across schema directories (`platform`, `localboost`, `consulting`, `hospitality`, `websiteaudit`, `invoiceassistant`).

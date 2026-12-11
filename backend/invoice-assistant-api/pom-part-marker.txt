@@ -1,1 +1,0 @@
-mainClass: in.fixna.invoiceassistant.InvoiceAssistantApplication

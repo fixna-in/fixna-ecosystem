@@ -1,16 +1,24 @@
 import axios, { AxiosError } from "axios";
 import { z } from "zod";
 
+// Consolidated platform-api serves this module under /api/v1/consulting.
+// Canonical NEXT_PUBLIC_API_BASE_URL: https://<api-host>/api/v1/consulting.
+// Legacy .../api and .../api/v1 values are upgraded automatically.
+const MODULE_PREFIX = "/consulting";
+
 function resolveBaseUrl(): string {
   const raw =
     process.env.NEXT_PUBLIC_API_BASE_URL ??
     process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:8081/api/v1";
-  const trimmed = raw.replace(/\/+$/, "");
-  return trimmed.endsWith("/v1") ? trimmed : `${trimmed}/v1`;
+    "http://localhost:8080/api/v1/consulting";
+  let trimmed = raw.replace(/\/+$/, "");
+  if (trimmed.endsWith(`/v1${MODULE_PREFIX}`)) return trimmed;
+  if (trimmed.endsWith("/v1")) trimmed += MODULE_PREFIX;
+  else trimmed += `/v1${MODULE_PREFIX}`;
+  return trimmed;
 }
 
-const API_BASE_URL = resolveBaseUrl();
+export const API_BASE = resolveBaseUrl();
 
 export const ApiErrorSchema = z.object({
   timestamp: z.string(),
@@ -44,26 +52,22 @@ export function toApiError(error: unknown): ApiError {
 }
 
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  withCredentials: false,
+  baseURL: API_BASE,
+  // Cookie-only client (fully-central auth, CENTRAL_AUTH_PROGRESS.md Chunk 6).
+  // The FIXNA_SESSION cookie authenticates requests; there are no staff
+  // Bearer tokens to attach or refresh, so a 401 simply propagates to
+  // callers (route guards redirect to login). The client-portal flow keeps
+  // its own Bearer client in portal-api.ts until Chunk 7.
+  withCredentials: true,
   timeout: 15000,
   headers: { "Content-Type": "application/json" },
 });
 
-let accessToken: string | null = null;
-
-export function setAccessToken(token: string | null): void {
-  accessToken = token;
-}
-
-export function getAccessToken(): string | null {
-  return accessToken;
-}
-
 apiClient.interceptors.request.use((config) => {
-  if (accessToken) config.headers.set("Authorization", `Bearer ${accessToken}`);
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     config.headers.set("X-Request-Id", crypto.randomUUID());
   }
   return config;
 });
+
+export default apiClient;

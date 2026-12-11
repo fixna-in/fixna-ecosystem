@@ -1,71 +1,71 @@
 # Deployment architecture
 
-Each product deploys as **API + web + database** — no shared runtime.
+Since the 2026-12-10 consolidation there is **one backend deployable**
+(`platform-api`, a modular monolith) and **independently deployed web apps**.
+The five standalone APIs and their `render-{product}.yaml` blueprints were
+removed; the single blueprint is `render-platform-api.yaml`. Production
+runs on Dokploy (Traefik, port 80) — see
+[`docs/DOKPLOY_DEPLOY.md`](../DOKPLOY_DEPLOY.md) and
+`backend/platform-api/README.md`.
 
 ## Overview
 
-| Product | API host | Web host | Blueprint |
-|---------|----------|----------|-----------|
-| LocalBoost | Render (Docker) | Vercel | `render-localboost.yaml` |
-| Consulting | Render (Docker) | Vercel | `render-consulting.yaml` |
-| Website Audit | Render (Docker) | Vercel | `render-website-audit.yaml` |
-| Invoice Assistant | Render (Docker) | Vercel | `render-invoice-assistant.yaml` |
-| Hospitality | Render (Docker) | Vercel | `render-hospitality.yaml` |
+| Surface | Host | Blueprint / pipeline |
+|---------|------|----------------------|
+| Backend (all modules) | Dokploy (primary) / Render | `render-platform-api.yaml`; `.github/workflows/build-apis.yml` → `ghcr.io/fixna-in/platform-api` |
+| Web apps (×6) | Vercel / Dokploy (`fixna-web`) | per-app root under `frontend/` |
+| Database | PostgreSQL `platform_db` (one per environment) | schemas per module — see [database-isolation.md](database-isolation.md) |
 
-Production LocalBoost still runs from standalone `fixna-localboost` until ecosystem cutover; monorepo configs are ready.
+## API (platform-api)
 
-## API (Render)
+Monorepo Docker build with `dockerContext: .` at repo root so
+`fixna-platform-common` is included. One Dockerfile, one image, port 80.
 
-All APIs use **monorepo Docker builds** with `dockerContext: .` at repo root so `fixna-platform-common` is included.
-
-| Product | Dockerfile | Health check |
-|---------|------------|--------------|
-| LocalBoost | `backend/localboost-api/Dockerfile` | `/api/v1/health/readiness` |
-| Consulting | `backend/consulting-api/Dockerfile` | `/api/v1/health/ready` |
-| Website Audit | `backend/website-audit-api/Dockerfile` | `/api/v1/health` |
-| Invoice Assistant | `backend/invoice-assistant-api/Dockerfile` | `/api/v1/health` |
-| Hospitality | `backend/hospitality-api/Dockerfile` | `/api/v1/health` |
+| Item | Value |
+|------|-------|
+| Dockerfile | `backend/platform-api/Dockerfile` |
+| Health check | `/api/v1/health/ready` |
+| Module prefixes | `/api/v1/{localboost,consulting,hospitality,website-audit,invoice-assistant}/**`; shared: `/api/v1/health/**`, `/api/v1/contact`, `/api/v1/platform/auth/**` |
 
 Build locally:
 
 ```bash
-# LocalBoost
-docker build -f backend/localboost-api/Dockerfile -t fixna-localboost-api .
-
-# Consulting
-docker build -f backend/consulting-api/Dockerfile -t fixna-consulting-api .
-
-# Website Audit
-docker build -f backend/website-audit-api/Dockerfile -t fixna-website-audit-api .
-
-# Invoice Assistant
-docker build -f backend/invoice-assistant-api/Dockerfile -t fixna-invoice-assistant-api .
-
-# Hospitality
-docker build -f backend/hospitality-api/Dockerfile -t fixna-hospitality-api .
+docker build -f backend/platform-api/Dockerfile -t fixna-platform-api .
+npm run bootstrap:maven   # once — installs fixna-platform-common:1.0.0
+mvn -f backend/platform-api/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-Required secrets (set in Render, never committed): `FIXNA_JWT_SECRET`, `FIXNA_CORS_ALLOWED_ORIGINS`, database credentials.
+Required secrets (set in the deployment platform, never committed):
+`FIXNA_JWT_SECRET`, `FIXNA_CORS_ALLOWED_ORIGINS`, `DATABASE_PASSWORD`
+(`platform_user`), `SPRING_FLYWAY_PASSWORD` (`fixna_user`). See
+[`.env.example`](../../.env.example).
 
-## Web (Vercel)
+## Web (Vercel / Dokploy)
 
 | Product | Root directory | API env var |
 |---------|----------------|-------------|
-| LocalBoost | `frontend/localboost-web` | `NEXT_PUBLIC_API_BASE_URL=https://api.fixna.in/api` |
-| Consulting | `frontend/consulting-web` | `NEXT_PUBLIC_API_BASE_URL=https://api.consulting.fixna.in/api` |
-| Website Audit | `frontend/website-audit-web` | `NEXT_PUBLIC_API_BASE_URL=https://api.websiteaudit.fixna.in/api` |
-| Invoice Assistant | `frontend/invoice-assistant-web` | `NEXT_PUBLIC_API_BASE_URL=https://api.invoice.fixna.in/api` |
-| Hospitality | `frontend/hospitality-web` | `NEXT_PUBLIC_API_BASE_URL=https://api.hospitality.fixna.in/api` |
+| LocalBoost | `frontend/localboost-web` | `NEXT_PUBLIC_API_BASE_URL=https://<api-host>/api/v1/localboost` |
+| Consulting | `frontend/consulting-web` | `NEXT_PUBLIC_API_BASE_URL=https://<api-host>/api/v1/consulting` |
+| Website Audit | `frontend/website-audit-web` | `NEXT_PUBLIC_API_BASE_URL=https://<api-host>/api/v1/website-audit` |
+| Invoice Assistant | `frontend/invoice-assistant-web` | `NEXT_PUBLIC_API_BASE_URL=https://<api-host>/api/v1/invoice-assistant` |
+| Hospitality | `frontend/hospitality-web` | `NEXT_PUBLIC_API_BASE_URL=https://<api-host>/api/v1/hospitality` |
+| Fixna (corporate) | `frontend/fixna-web` | `NEXT_PUBLIC_SITE_URL=https://www.fixna.in` (no API base) |
 
-Each frontend calls **only its own backend** — no cross-product API URLs.
+Each frontend calls **only its own module prefix** on the shared API host —
+no cross-product API URLs. Clients tolerate legacy `…/api` values by
+appending `/v1/{module}` automatically.
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs independent jobs per product:
+GitHub Actions (`.github/workflows/ci.yml`):
 
-1. Bootstrap parent POM + `fixna-platform-common`
-2. Test/package each API separately
-3. Build each web app separately
+1. Bootstrap parent POM + `fixna-platform-common` (test & install)
+2. Test + package `platform-api`; verify ≥40 migration files present
+3. Build each web app separately (typecheck/test where configured)
+
+`.github/workflows/build-apis.yml` builds/pushes the single
+`ghcr.io/fixna-in/platform-api` image (pinned `linux/amd64`, no provenance
+attestation) and triggers the Dokploy webhook on `dev`.
 
 ## Checklists
 

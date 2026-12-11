@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { BrandMark } from '@fixna/brand';
 import { useParams, useRouter } from 'next/navigation';
 import {
   InvoiceExtraction,
@@ -16,6 +17,8 @@ import {
   startExtraction,
 } from '@/lib/invoice-api';
 import { confidenceTier, formatMoney } from '@/lib/display';
+import { API_BASE } from '@/lib/api-client';
+import { createCentralAuthClient } from '@/lib/sso';
 
 function tierBadge(field: InvoiceField) {
   const { tier, label } = confidenceTier(field.confidence);
@@ -57,12 +60,24 @@ export default function DocumentDetail() {
   }, [documentId]);
 
   useEffect(() => {
-    if (!localStorage.getItem('accessToken')) {
-      router.replace('/login');
-      return;
-    }
-    load();
+    // Fully-central auth (Chunk 4): route guard probes the central session
+    // (FIXNA_SESSION cookie) instead of a stored module token.
+    let cancelled = false;
+    (async () => {
+      try {
+        const sess = await createCentralAuthClient(API_BASE).me();
+        if (cancelled) return;
+        if (!sess) {
+          router.replace('/login');
+          return;
+        }
+        await load();
+      } catch {
+        if (!cancelled) router.replace('/login');
+      }
+    })();
     return () => {
+      cancelled = true;
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [load, router]);
@@ -163,8 +178,9 @@ export default function DocumentDetail() {
     <main className="min-h-screen">
       <header className="border-b border-border bg-surface">
         <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
-          <Link href="/" className="text-xl font-bold text-foreground">
-            Fixna Invoice Assistant
+          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold text-foreground">
+            <BrandMark width={32} height={32} />
+            <span>Fixna Invoice Assistant</span>
           </Link>
           <button
             onClick={onDownloadOriginal}

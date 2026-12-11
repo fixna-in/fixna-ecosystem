@@ -103,7 +103,9 @@
   --surface-muted: #161412;
 
   --primary: #e07050;
-  --primary-foreground: #ffffff;
+  /* Warm ink, not white: white on #e07050 is only 3.18:1 (labels washed
+     out); ink on #e07050 is 5.5:1 and on the hover tint 6.8:1. */
+  --primary-foreground: #1c1917;
   --primary-hover: #eb8663;
   --accent: #e07050;
   --accent-foreground: #ffffff;
@@ -150,7 +152,9 @@
     --surface-muted: #161412;
 
     --primary: #e07050;
-    --primary-foreground: #ffffff;
+    /* Warm ink, not white: white on #e07050 is only 3.18:1 (labels washed
+       out); ink on #e07050 is 5.5:1 and on the hover tint 6.8:1. */
+    --primary-foreground: #1c1917;
     --primary-hover: #eb8663;
     --accent: #e07050;
     --accent-foreground: #ffffff;

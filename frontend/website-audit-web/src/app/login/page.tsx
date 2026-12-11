@@ -3,7 +3,9 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import apiClient from '@/lib/api-client';
+import { BrandMark } from '@fixna/brand';
+import { API_BASE } from '@/lib/api-client';
+import { createCentralAuthClient } from '@/lib/sso';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,18 +22,19 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      const payload =
-        mode === 'login'
-          ? { email, password }
-          : { email, password, firstName: firstName || undefined, lastName: lastName || undefined };
-      const { data } = await apiClient.post(`/v1/auth/${mode}`, payload);
-      localStorage.setItem('accessToken', data.accessToken);
-      localStorage.setItem('refreshToken', data.refreshToken);
+      // Fully-central auth (Chunk 3): sets the FIXNA_SESSION cookie server-side;
+      // no tokens are stored client-side.
+      const client = createCentralAuthClient(API_BASE);
+      if (mode === 'login') {
+        await client.login(email, password);
+      } else {
+        const name = [firstName, lastName].filter(Boolean).join(' ') || 'User';
+        await client.signup(name, email, password);
+      }
       router.push('/');
     } catch (err: unknown) {
       const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Authentication failed';
+        (err as { message?: string })?.message || 'Authentication failed';
       setError(message);
     } finally {
       setBusy(false);
@@ -41,8 +44,9 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-surface border border-border rounded-xl p-8 shadow-sm">
-        <Link href="/" className="block text-center text-2xl font-bold text-foreground mb-1">
-          Fixna Website Audit
+        <Link href="/" className="flex items-center justify-center gap-2 text-2xl font-bold text-foreground mb-1">
+          <BrandMark width={36} height={36} />
+          <span>Fixna Website Audit</span>
         </Link>
         <p className="text-center text-sm text-muted-foreground mb-6">
           {mode === 'login' ? 'Sign in to your workspace' : 'Create your workspace'}

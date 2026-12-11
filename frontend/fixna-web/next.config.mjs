@@ -8,6 +8,8 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   outputFileTracingRoot: rootDirectory,
+  // Workspace TS packages are consumed as source (exports -> src/*.ts).
+  transpilePackages: ["@fixna/auth-client", "@fixna/brand", "@fixna/design-system"],
 };
 
 export default nextConfig;

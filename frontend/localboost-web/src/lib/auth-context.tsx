@@ -5,80 +5,80 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useState,
+  ReactNode,
 } from "react";
 import {
+  me as meCall,
   login as loginCall,
-  logout as logoutCall,
-  refreshSession,
   register as registerCall,
-  type AuthResponse,
-  type LoginInput,
-  type RegisterInput,
+  type Me,
 } from "@/lib/auth-api";
-import { setAccessToken } from "@/lib/api-client";
+import { API_BASE } from "@/lib/api-client";
+import { globalLogout } from "@/lib/sso";
+import { watchAuthState } from "@fixna/auth-client";
 
 type AuthState = {
-  session: AuthResponse | null;
+  user: Me | null;
+  session: Me | null;
   initialized: boolean;
-  login: (input: LoginInput) => Promise<void>;
-  register: (input: RegisterInput) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: { email: string; password: string; firstName?: string; lastName?: string; tenantName: string }) => Promise<void>;
   logout: () => Promise<void>;
+  refreshAuth: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<AuthResponse | null>(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<Me | null>(null);
   const [initialized, setInitialized] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const stored =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem("fixna.refreshToken")
-        : null;
-    if (!stored) {
+  const fetchUser = useCallback(async () => {
+    try {
+      const data = await meCall();
+      setUser(data);
+    } catch {
+      setUser(null);
+    } finally {
       setInitialized(true);
-      return;
     }
-    refreshSession()
-      .then((s) => {
-        if (!cancelled) setSession(s);
-      })
-      .catch(() => {
-        setAccessToken(null);
-        if (typeof window !== "undefined") {
-          window.localStorage.removeItem("fixna.refreshToken");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setInitialized(true);
-      });
+  }, []);
+
+  useEffect(() => {
+    void fetchUser();
+    const unwatch = watchAuthState(() => {
+      setUser(null);
+    });
     return () => {
-      cancelled = true;
+      unwatch();
     };
-  }, []);
+  }, [fetchUser]);
 
-  const login = useCallback(async (input: LoginInput) => {
-    setSession(await loginCall(input));
-  }, []);
+  const login = async (email: string, password: string) => {
+    await loginCall({ email, password });
+    await fetchUser();
+  };
 
-  const register = useCallback(async (input: RegisterInput) => {
-    setSession(await registerCall(input));
-  }, []);
+  const register = async (data: { email: string; password: string; firstName?: string; lastName?: string; tenantName: string }) => {
+    await registerCall(data);
+    await fetchUser();
+  };
 
-  const logout = useCallback(async () => {
-    await logoutCall();
-    setSession(null);
-  }, []);
+  const logout = async () => {
+    await globalLogout(API_BASE);
+    setUser(null);
+  };
 
-  const value = useMemo(
-    () => ({ session, initialized, login, register, logout }),
-    [session, initialized, login, register, logout],
+  const refreshAuth = async () => {
+    await fetchUser();
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, session: user, initialized, login, register, logout, refreshAuth }}>
+      {children}
+    </AuthContext.Provider>
   );
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {
@@ -86,3 +86,4 @@ export function useAuth(): AuthState {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
+

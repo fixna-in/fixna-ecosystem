@@ -5,6 +5,8 @@ import { technologyGroups } from "@/content/technology";
 import { consultingExpertise } from "@/content/consulting";
 import { productLinks } from "@/lib/product-links";
 import { canonicalFor } from "@/lib/canonical";
+import { ContactLink } from "@/components/contact-link";
+import { VideoSection } from "@/components/video-section";
 
 export const metadata = {
   description:
@@ -27,15 +29,17 @@ export default function HomePage() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-copy">
           <p className="eyebrow">Technology · Product Engineering · AI</p>
-          <h1 id="hero-title">Build software that solves real business problems.</h1>
-          <p>We design and build practical digital products, modernize legacy systems, and apply AI where it creates meaningful business value.</p>
+          <h1 id="hero-title">Building Technology That Moves Businesses Forward</h1>
+          <p>From innovative SaaS products to enterprise technology solutions, Fixna builds digital experiences that solve real-world business challenges for businesses and creators.</p>
           <div className="hero-actions">
-            <Link className="button button-primary" href="/what-we-do">Explore What We Do</Link>
-            <Link className="button button-secondary" href="/products">View Our Products</Link>
+            <Link className="button button-primary" href="/products">Explore Our Products</Link>
+            <ContactLink className="button button-secondary">Get in Touch</ContactLink>
           </div>
-          <p className="hero-trust">Java · Spring Boot · Confluent Kafka · AWS · Azure · AI/GenAI</p>
+          <p className="hero-trust">Java · Spring Boot · Next.js · Cloud Architecture · AI/GenAI</p>
         </div>
       </section>
+
+      <VideoSection />
 
       <section className="section" aria-labelledby="capabilities-title">
         <div className="container">
@@ -122,7 +126,7 @@ export default function HomePage() {
             {consultingExpertise.map((item) => <li key={item}>{item}</li>)}
           </ul>
           <div className="cta-actions" style={{ marginTop: "2rem" }}>
-            <Link className="button button-primary" href="/contact">Discuss a technology challenge</Link>
+            <ContactLink className="button button-primary">Discuss a technology challenge</ContactLink>
             <Link className="button button-secondary" href="/consulting">Explore Consulting</Link>
           </div>
         </div>
@@ -191,7 +195,7 @@ export default function HomePage() {
             <h2 id="cta-title">Have a business or technology problem to solve?</h2>
           </div>
           <div className="cta-actions">
-            <Link className="button button-primary" href="/contact">Start a conversation</Link>
+            <ContactLink className="button button-primary">Start a conversation</ContactLink>
             <Link className="button button-ghost" href="/consulting">Explore consulting</Link>
           </div>
         </div>

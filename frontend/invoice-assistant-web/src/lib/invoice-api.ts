@@ -1,26 +1,11 @@
 import { z } from 'zod';
-import apiClient from './api-client';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8083/api';
+import apiClient, { API_BASE } from './api-client';
+import { createCentralAuthClient } from './sso';
 
 // --- Auth -----------------------------------------------------------------
-
-export const AuthResponseSchema = z.object({
-  accessToken: z.string(),
-  refreshToken: z.string(),
-  userId: z.string(),
-  tenantId: z.string(),
-  role: z.string(),
-});
-export type AuthResponse = z.infer<typeof AuthResponseSchema>;
-
-export const RegisterSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8).max(200),
-  firstName: z.string().max(100).optional(),
-  lastName: z.string().max(100).optional(),
-});
-export type RegisterInput = z.infer<typeof RegisterSchema>;
+// Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 4): login/signup go to
+// /api/v1/platform/auth/** via @fixna/auth-client and set the FIXNA_SESSION
+// cookie server-side; there are no module tokens to return or store.
 
 export interface Me {
   id: string;
@@ -29,18 +14,22 @@ export interface Me {
   lastName: string | null;
 }
 
-export async function login(input: { email: string; password: string }): Promise<AuthResponse> {
-  const { data } = await apiClient.post('/v1/auth/login', input);
-  return AuthResponseSchema.parse(data);
+export async function login(input: { email: string; password: string }): Promise<void> {
+  await createCentralAuthClient(API_BASE).login(input.email, input.password);
 }
 
-export async function register(input: RegisterInput): Promise<AuthResponse> {
-  const { data } = await apiClient.post('/v1/auth/register', input);
-  return AuthResponseSchema.parse(data);
+export async function register(input: {
+  email: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+}): Promise<void> {
+  const name = [input.firstName, input.lastName].filter(Boolean).join(' ') || 'User';
+  await createCentralAuthClient(API_BASE).signup(name, input.email, input.password);
 }
 
 export async function me(): Promise<Me> {
-  const { data } = await apiClient.get('/v1/me');
+  const { data } = await apiClient.get('/me');
   const parsed = z
     .object({
       id: z.string(),
@@ -118,7 +107,7 @@ export type InvoiceExtraction = z.infer<typeof InvoiceExtractionSchema>;
 export async function uploadDocument(file: File): Promise<InvoiceDocument> {
   const form = new FormData();
   form.append('file', file);
-  const { data } = await apiClient.post('/v1/invoice-documents', form, {
+  const { data } = await apiClient.post('/invoice-documents', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
     timeout: 60000,
   });
@@ -126,31 +115,31 @@ export async function uploadDocument(file: File): Promise<InvoiceDocument> {
 }
 
 export async function listDocuments(page = 0, size = 50): Promise<DocumentPage> {
-  const { data } = await apiClient.get('/v1/invoice-documents', { params: { page, size } });
+  const { data } = await apiClient.get('/invoice-documents', { params: { page, size } });
   return DocumentPageSchema.parse(data);
 }
 
 export async function getDocument(documentId: string): Promise<InvoiceDocument> {
-  const { data } = await apiClient.get(`/v1/invoice-documents/${documentId}`);
+  const { data } = await apiClient.get(`/invoice-documents/${documentId}`);
   return InvoiceDocumentSchema.parse(data);
 }
 
 export async function deleteDocument(documentId: string): Promise<void> {
-  await apiClient.delete(`/v1/invoice-documents/${documentId}`);
+  await apiClient.delete(`/invoice-documents/${documentId}`);
 }
 
 export async function startExtraction(documentId: string): Promise<InvoiceDocumentJob> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/extract`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/extract`);
   return InvoiceDocumentJobSchema.parse(data);
 }
 
 export async function getJob(jobId: string): Promise<InvoiceDocumentJob> {
-  const { data } = await apiClient.get(`/v1/invoice-jobs/${jobId}`);
+  const { data } = await apiClient.get(`/invoice-jobs/${jobId}`);
   return InvoiceDocumentJobSchema.parse(data);
 }
 
 export async function getExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.get(`/v1/invoice-documents/${documentId}/extraction`);
+  const { data } = await apiClient.get(`/invoice-documents/${documentId}/extraction`);
   return InvoiceExtractionSchema.parse(data);
 }
 
@@ -160,24 +149,24 @@ export async function confirmField(
   fieldValue: string
 ): Promise<InvoiceField> {
   const { data } = await apiClient.post(
-    `/v1/invoice-documents/${documentId}/fields/${fieldId}/confirm`,
+    `/invoice-documents/${documentId}/fields/${fieldId}/confirm`,
     { fieldValue }
   );
   return InvoiceFieldSchema.parse(data);
 }
 
 export async function approveExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/approve`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/approve`);
   return InvoiceExtractionSchema.parse(data);
 }
 
 export async function rejectExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/reject`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/reject`);
   return InvoiceExtractionSchema.parse(data);
 }
 
 export async function postExtraction(documentId: string): Promise<InvoiceExtraction> {
-  const { data } = await apiClient.post(`/v1/invoice-documents/${documentId}/post`);
+  const { data } = await apiClient.post(`/invoice-documents/${documentId}/post`);
   return InvoiceExtractionSchema.parse(data);
 }
 
@@ -185,18 +174,17 @@ export async function exportExtraction(
   documentId: string,
   format: 'csv' | 'json' = 'csv'
 ): Promise<string> {
-  const { data } = await apiClient.get(`/v1/invoice-documents/${documentId}/export`, {
+  const { data } = await apiClient.get(`/invoice-documents/${documentId}/export`, {
     params: { format },
     responseType: 'text',
   });
   return typeof data === 'string' ? data : JSON.stringify(data);
 }
 
-/** Original bytes are only reachable with a bearer token, so fetch as a blob. */
+/** Original bytes require the central session cookie, so fetch as a blob. */
 export async function fetchDocumentBlob(documentId: string): Promise<Blob> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-  const res = await fetch(`${API_BASE}/v1/invoice-documents/${documentId}/content`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  const res = await fetch(`${API_BASE}/invoice-documents/${documentId}/content`, {
+    credentials: 'include',
   });
   if (!res.ok) {
     throw new Error(`Download failed (${res.status})`);

@@ -35,20 +35,10 @@ jobs:
       fail-fast: false
       matrix:
         product:
-          - name: consulting
-            dir: consulting-api
-            health: /api/v1/health/ready
-          - name: localboost
-            dir: localboost-api
-            health: /api/v1/health/readiness
-          - name: hospitality
-            dir: hospitality-api
-            health: /api/v1/health/readiness
-          - name: website-audit
-            dir: website-audit-api
-            health: /api/v1/health/ready
-          - name: invoice-assistant
-            dir: invoice-assistant-api
+          # Standalone product APIs were consolidated into platform-api and
+          # removed 2026-12-10; only the platform image is built from backend/.
+          - name: platform
+            dir: platform-api
             health: /api/v1/health/ready
 
     steps:
@@ -64,7 +54,7 @@ jobs:
           git fetch origin ${{ github.base_ref || 'main' }} --depth=1 || true
           CHANGED_FILES=$(git diff --name-only ${{ github.event.before || 'HEAD^' }} ${{ github.sha }} || true)
           echo "Changed files: $CHANGED_FILES"
-          if [ -z "$CHANGED_FILES" ] || echo "$CHANGED_FILES" | grep -E "backend/${{ matrix.product.dir }}|backend/libs/fixna-platform-common|pom.xml"; then
+          if [ -z "$CHANGED_FILES" ] || echo "$CHANGED_FILES" | grep -E "backend/${{ matrix.product.dir }}|backend/libs/fixna-platform-common|pom.xml|\.github/workflows/build-apis\.yml"; then
             echo "changed=true" >> $GITHUB_OUTPUT
           else
             echo "changed=false" >> $GITHUB_OUTPUT
@@ -131,6 +121,14 @@ jobs:
           context: .
           file: backend/${{ matrix.product.dir }}/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
+          # Explicit linux/amd64 (no micro-arch variant like v3/v4): without
+          # this, Buildx stamps the runner's variant into the image manifest
+          # and Dokploy hosts requesting linux/amd64/v4 fail with
+          # "no matching manifest for linux/amd64/v4". provenance:false
+          # avoids the extra attestation entry in the manifest list
+          # (GHCR "OS / Arch 2"), which older Docker/containerd pulls mishandle.
+          platforms: linux/amd64
+          provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -140,20 +138,12 @@ jobs:
       - name: Trigger Dokploy deploy (Dev)
         if: github.event_name == 'push' && (github.ref_name == 'dev' || github.ref == 'refs/heads/dev')
         env:
-          DOKPLOY_HOOK_LOCALBOOST: ${{ secrets.DOKPLOY_HOOK_LOCALBOOST_API_DEV }}
-          DOKPLOY_HOOK_CONSULTING: ${{ secrets.DOKPLOY_HOOK_CONSULTING_API_DEV }}
-          DOKPLOY_HOOK_HOSPITALITY: ${{ secrets.DOKPLOY_HOOK_HOSPITALITY_API_DEV }}
-          DOKPLOY_HOOK_WEBSITE_AUDIT: ${{ secrets.DOKPLOY_HOOK_WEBSITE_AUDIT_API_DEV }}
-          DOKPLOY_HOOK_INVOICE_ASSISTANT: ${{ secrets.DOKPLOY_HOOK_INVOICE_ASSISTANT_API_DEV }}
+          DOKPLOY_HOOK_PLATFORM: ${{ secrets.DOKPLOY_HOOK_PLATFORM_API_DEV }}
           PRODUCT_NAME: ${{ matrix.product.name }}
         run: |
           HOOK=""
           case "$PRODUCT_NAME" in
-            localboost) HOOK="$DOKPLOY_HOOK_LOCALBOOST" ;;
-            consulting) HOOK="$DOKPLOY_HOOK_CONSULTING" ;;
-            hospitality) HOOK="$DOKPLOY_HOOK_HOSPITALITY" ;;
-            website-audit) HOOK="$DOKPLOY_HOOK_WEBSITE_AUDIT" ;;
-            invoice-assistant) HOOK="$DOKPLOY_HOOK_INVOICE_ASSISTANT" ;;
+            platform) HOOK="$DOKPLOY_HOOK_PLATFORM" ;;
           esac
           if [ -n "$HOOK" ]; then
             echo "Triggering Dokploy deploy for $PRODUCT_NAME..."

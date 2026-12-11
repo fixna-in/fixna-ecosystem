@@ -2,6 +2,7 @@ import Link from "next/link";
 import { capabilities } from "@/content/capabilities";
 import { SectionHeading } from "@/components/section-heading";
 import { canonicalFor } from "@/lib/canonical";
+import { ContactLink } from "@/components/contact-link";
 
 export const metadata = {
   title: "What We Do",
@@ -84,7 +85,7 @@ export default function WhatWeDoPage() {
             <p className="eyebrow">Need a practical technical partner?</p>
             <h2>Bring us the problem. We’ll help shape the path forward.</h2>
           </div>
-          <Link className="button button-primary" href="/contact">Start a conversation</Link>
+          <ContactLink className="button button-primary">Start a conversation</ContactLink>
         </div>
       </section>
     </>

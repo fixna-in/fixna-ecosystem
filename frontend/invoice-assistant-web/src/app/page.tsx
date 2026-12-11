@@ -11,6 +11,9 @@ import {
 } from '@/lib/invoice-api';
 import { formatBytes } from '@/lib/display';
 import { ThemeToggle } from '@fixna/design-system';
+import { BrandMark } from '@fixna/brand';
+import { API_BASE } from '@/lib/api-client';
+import { createCentralAuthClient, globalLogout } from '@/lib/sso';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -34,11 +37,25 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem('accessToken')) {
-      router.replace('/login');
-      return;
-    }
-    refresh();
+    // Fully-central auth (Chunk 4): route guard probes the central session
+    // (FIXNA_SESSION cookie) instead of a stored module token.
+    let cancelled = false;
+    (async () => {
+      try {
+        const sess = await createCentralAuthClient(API_BASE).me();
+        if (cancelled) return;
+        if (!sess) {
+          router.replace('/login');
+          return;
+        }
+        await refresh();
+      } catch {
+        if (!cancelled) router.replace('/login');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [refresh, router]);
 
   const onUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -72,7 +89,11 @@ export default function Dashboard() {
     }
   };
 
-  const signOut = () => {
+  const signOut = async () => {
+    // Global logout: revoke the central FIXNA_SESSION server-side first so
+    // every Fixna product rejects it. Legacy module-token keys are cleared
+    // defensively for browsers upgrading from the module-auth era.
+    await globalLogout(API_BASE);
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     router.replace('/login');
@@ -83,7 +104,7 @@ export default function Dashboard() {
     <main className="min-h-screen">
       <header className="border-b border-border bg-surface">
         <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center gap-3">
-          <span className="text-xl font-bold text-foreground">Fixna Invoice Assistant</span>
+          <span className="inline-flex items-center gap-2 text-xl font-bold text-foreground"><BrandMark width={32} height={32} /><span>Fixna Invoice Assistant</span></span>
           <div className="flex items-center gap-3">
             <ThemeToggle className="theme-toggle" label="Toggle color theme" />
             <button

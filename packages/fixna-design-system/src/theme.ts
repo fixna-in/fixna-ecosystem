@@ -90,7 +90,17 @@ function safeLocalStorage(): Storage | undefined {
  * Reads the stored preference (falling back to the OS preference) and sets the
  * data-theme attribute + color-scheme on <html> synchronously.
  *
- * Inject via: <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+ * Inject via next/script (required in Next.js — a raw <script> element
+ * rendered by React is never executed on the client and logs a console
+ * error), e.g. in the root layout:
+ *
+ *   <Script id="fixna-theme-init" strategy="beforeInteractive">
+ *     {themeInitScript}
+ *   </Script>
+ *
+ * beforeInteractive scripts are emitted into the initial HTML inside
+ * <head> and run before any Next.js code/hydration, which is exactly the
+ * no-flash guarantee this bootstrap needs.
  */
 const INLINE_SCRIPT_ESCAPE_MAP: Record<string, string> = {
   "<": "\\u003C",

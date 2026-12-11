@@ -4,18 +4,18 @@ export type NavItem = {
 };
 
 export const navigation: NavItem[] = [
+  { href: "/", label: "Home" },
   { href: "/about", label: "About" },
-  { href: "/what-we-do", label: "Capabilities" },
   { href: "/products", label: "Products" },
-  { href: "/consulting", label: "Consulting" },
-  { href: "/technology", label: "Technology" },
-  { href: "/industries", label: "Industries" },
+  { href: "/what-we-do", label: "Services" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export const footerNavigation: NavItem[] = [
+  { href: "/", label: "Home" },
   { href: "/about", label: "About" },
-  { href: "/what-we-do", label: "Capabilities" },
   { href: "/products", label: "Products" },
-  { href: "/consulting", label: "Consulting" },
+  { href: "/what-we-do", label: "Services" },
   { href: "/contact", label: "Contact" },
 ];
+

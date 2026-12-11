@@ -9,18 +9,21 @@ import {
   approvePortalProposal,
   clearPortalSession,
   fetchPortalMe,
+  getPortalClientId,
   getPortalProposal,
   listPortalInvoices,
   listPortalMeetings,
   listPortalProjects,
   listPortalProposals,
-  portalLogin,
-  PortalLoginSchema,
+  PortalClientHintSchema,
   rejectPortalProposal,
-  restorePortalSession,
-  type PortalLoginInput,
+  setPortalScope,
+  type PortalClientHintInput,
 } from "@/lib/portal-api";
+import { globalLogout } from "@/lib/sso";
+import { API_BASE } from "@/lib/api-client";
 import { ErrorState, LoadingState } from "../providers";
+import { BrandMarkIcon } from "@/brand/brand-mark-icon";
 
 type Tab = "projects" | "proposals" | "invoices" | "meetings";
 
@@ -31,20 +34,28 @@ export default function PortalPage() {
   const [tab, setTab] = useState<Tab>("projects");
   const [selectedProposalId, setSelectedProposalId] = useState("");
 
-  const loginForm = useForm<PortalLoginInput>({
-    resolver: zodResolver(PortalLoginSchema),
-    defaultValues: { email: "", password: "", clientId: "" },
+  const scopeForm = useForm<PortalClientHintInput>({
+    resolver: zodResolver(PortalClientHintSchema),
+    defaultValues: { clientId: "" },
   });
 
   useEffect(() => {
     let cancelled = false;
-    restorePortalSession()
-      .then((session) => {
-        if (!cancelled) setHasSession(Boolean(session));
-      })
-      .finally(() => {
+    // Fully-central portal (Chunk 7): the central session cookie is the only
+    // credential. Probe it via /portal/me with the remembered client hint;
+    // any failure means "no portal session" (sign-in form shows).
+    (async () => {
+      try {
+        if (getPortalClientId()) {
+          await fetchPortalMe();
+          if (!cancelled) setHasSession(true);
+        }
+      } catch {
+        if (!cancelled) setHasSession(false);
+      } finally {
         if (!cancelled) setSessionReady(true);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -101,13 +112,22 @@ export default function PortalPage() {
   if (!hasSession) {
     return (
       <section>
-        <h1>Client Portal</h1>
-        <p className="muted">Sign in with your client account to view projects, proposals, and invoices.</p>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
+          <BrandMarkIcon width={40} height={40} />
+          <h1 style={{ margin: 0 }}>Client Portal</h1>
+        </div>
+        <p className="muted">
+          Sign in with your Fixna account, then enter the client ID your consultant gave you to view
+          projects, proposals, and invoices.
+        </p>
         <form
-          onSubmit={loginForm.handleSubmit(async (values) => {
+          onSubmit={scopeForm.handleSubmit(async (values) => {
             setError(null);
             try {
-              await portalLogin(values);
+              setPortalScope(values);
+              // Fail-closed probe: the server re-validates the hint against
+              // the caller's portal membership (403 otherwise).
+              await fetchPortalMe();
               setHasSession(true);
             } catch (err) {
               setError(err);
@@ -115,30 +135,19 @@ export default function PortalPage() {
           })}
         >
           <label>
-            Email
-            <input type="email" autoComplete="email" {...loginForm.register("email")} />
-          </label>
-          {loginForm.formState.errors.email ? (
-            <p role="alert">{loginForm.formState.errors.email.message}</p>
-          ) : null}
-          <label>
-            Password
-            <input type="password" autoComplete="current-password" {...loginForm.register("password")} />
-          </label>
-          {loginForm.formState.errors.password ? (
-            <p role="alert">{loginForm.formState.errors.password.message}</p>
-          ) : null}
-          <label>
             Client ID
-            <input placeholder="UUID from your consultant" {...loginForm.register("clientId")} />
+            <input placeholder="UUID from your consultant" {...scopeForm.register("clientId")} />
           </label>
-          {loginForm.formState.errors.clientId ? (
-            <p role="alert">{loginForm.formState.errors.clientId.message}</p>
+          {scopeForm.formState.errors.clientId ? (
+            <p role="alert">{scopeForm.formState.errors.clientId.message}</p>
           ) : null}
-          <button type="submit" disabled={loginForm.formState.isSubmitting}>
-            {loginForm.formState.isSubmitting ? "Signing in…" : "Sign in to portal"}
+          <button type="submit" disabled={scopeForm.formState.isSubmitting}>
+            {scopeForm.formState.isSubmitting ? "Checking…" : "Open portal"}
           </button>
         </form>
+        <p>
+          <Link href="/login">Sign in to Fixna</Link>
+        </p>
         {error ? <ErrorState error={error} /> : null}
         <p>
           Consultant? <Link href="/login">Sign in to workspace</Link>
@@ -150,18 +159,24 @@ export default function PortalPage() {
   return (
     <section aria-label="Client portal">
       <header className="portal-header">
-        <div>
-          <h1>{me.data?.clientName ?? "Client Portal"}</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <BrandMarkIcon width={40} height={40} />
+          <div>
+            <h1>{me.data?.clientName ?? "Client Portal"}</h1>
           <p className="muted">
             {me.data ? `Signed in as ${me.data.role.replace("_", " ").toLowerCase()}` : "Loading…"}
           </p>
+          </div>
         </div>
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
             clearPortalSession();
             setHasSession(false);
             setSelectedProposalId("");
+            // Fully-central (Chunk 7): signing out revokes the central
+            // session server-side (all products reject it afterwards).
+            await globalLogout(API_BASE).catch(() => undefined);
           }}
         >
           Sign out

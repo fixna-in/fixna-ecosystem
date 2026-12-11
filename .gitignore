@@ -29,7 +29,6 @@ Thumbs.db
 *.log
 
 # File storage (local dev)
-backend/consulting-api/storage/
 **/storage/
 **/data/
 data/

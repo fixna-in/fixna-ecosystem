@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FixnaBrandMark } from "@/components/brand-mark";
+import { ContactLink } from "@/components/contact-link";
 import { productLinks } from "@/lib/product-links";
 
 export function Footer() {
@@ -7,12 +8,12 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <Link className="brand footer-brand" href="/" aria-label="Fixna home">
+          <Link className="brand footer-brand" href="/" aria-label="FIXNA TECH home">
             <FixnaBrandMark />
-            <span className="brand-wordmark"><span>Fixna</span></span>
+            <span className="brand-wordmark"><span>FIXNA TECH</span></span>
           </Link>
           <p className="footer-description">
-            Technology • Product Engineering • AI
+            Enterprise Architecture • Kafka • Spring Boot • GenAI
           </p>
         </div>
 
@@ -33,7 +34,7 @@ export function Footer() {
             <li><Link href="/technology">Technology</Link></li>
             <li><Link href="/industries">Industries</Link></li>
             <li><Link href="/products">Products</Link></li>
-            <li><Link href="/contact">Start a conversation</Link></li>
+            <li><ContactLink>Start a conversation</ContactLink></li>
           </ul>
         </div>
 
@@ -42,13 +43,13 @@ export function Footer() {
           <ul className="footer-nav">
             <li><Link href="/about">About</Link></li>
             <li><Link href="/industries">Industries</Link></li>
-            <li><Link href="/contact">Contact</Link></li>
+            <li><ContactLink>Contact</ContactLink></li>
           </ul>
         </div>
       </div>
 
       <div className="container footer-bottom">
-        <p>© {new Date().getFullYear()} Fixna</p>
+        <p>© {new Date().getFullYear()} FIXNA TECH</p>
         <div className="footer-links">
           <Link href="/privacy-policy">Privacy Policy</Link>
           <Link href="/terms">Terms</Link>

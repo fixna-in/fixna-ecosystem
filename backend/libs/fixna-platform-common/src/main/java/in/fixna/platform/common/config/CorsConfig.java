@@ -38,7 +38,11 @@ public class CorsConfig {
                     + "cross-origin calls will be refused until FIXNA_CORS_ALLOWED_ORIGINS is fixed");
         }
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id"));
+        // X-Fixna-Product: product hint header used by central auth.
+        // X-XSRF-TOKEN: reserved for cookie-CSRF token clients (Origin check
+        // is the enforced mechanism today; see CookieCsrfFilter).
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id",
+                "X-Fixna-Product", "X-XSRF-TOKEN"));
         config.setExposedHeaders(List.of("X-Request-Id"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);

@@ -10,7 +10,6 @@ import {
   websiteAuditReportUrl,
   type WebsiteAuditFixes,
 } from "@/lib/website-audit-api";
-import { getAccessToken } from "@/lib/api-client";
 import { ErrorState, LoadingState } from "../../providers";
 
 export default function WebsiteAuditDetailPage() {
@@ -47,9 +46,10 @@ export default function WebsiteAuditDetailPage() {
   async function downloadReport() {
     setError(null);
     try {
-      const token = getAccessToken();
+      // Fully-central auth (Chunk 6): the central session cookie
+      // authenticates this fetch; there is no staff Bearer token to attach.
       const response = await fetch(websiteAuditReportUrl(detail.id), {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
       });
       if (!response.ok) {
         throw new Error("Failed to generate report");

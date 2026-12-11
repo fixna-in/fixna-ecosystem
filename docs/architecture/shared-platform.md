@@ -30,13 +30,13 @@ Extracting more platform code into this library is incremental; ADR-002 document
 ```
 fixna-platform-common  (no product imports)
          ↑
-    ┌────┴────┐
-localboost-api  consulting-api
+    platform-api  (single consumer: localboost · consulting ·
+                   hospitality · websiteaudit · invoiceassistant modules)
 ```
 
 ## Local development
 
-Product POMs reference the library via Maven dependency management. Before building a single product in isolation:
+`platform-api` references the library via Maven dependency management. Before building it:
 
 ```bash
 npm run bootstrap:maven

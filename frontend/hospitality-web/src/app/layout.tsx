@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, IBM_Plex_Mono, Instrument_Serif } from 'next/font/google';
 import { ThemeProvider } from '@fixna/design-system';
 import { themeInitScript } from '@fixna/design-system/theme';
+import Script from "next/script";
 import { Providers } from './providers';
 import './globals.css';
 
@@ -10,6 +11,7 @@ const ibmPlexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '
 const instrumentSerif = Instrument_Serif({ subsets: ['latin'], weight: ['400'], style: ['normal', 'italic'], variable: '--font-instrument-serif', display: 'swap' });
 
 export const metadata: Metadata = {
+  icons: { icon: "/icon.svg", apple: "/apple-icon.svg" },
   title: 'Fixna Hospitality',
   description: 'Hospitality management platform',
 };
@@ -21,11 +23,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Apply the persisted/system theme before paint to avoid a flash. */}
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
       <body className="antialiased">
+        {/* Apply the persisted/system theme before paint to avoid a flash.
+            Loaded via next/script (beforeInteractive) so it is emitted into
+            the initial <head> HTML and runs before hydration — a raw
+            <script> rendered by React is never executed by the browser. */}
+        <Script id="fixna-theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
         <ThemeProvider>
           <Providers>{children}</Providers>
         </ThemeProvider>

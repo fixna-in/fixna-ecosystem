@@ -1,4 +1,8 @@
-# Implementation Status — Fixna Ecosystem (2026-10-15)
+﻿# Implementation Status — Fixna Ecosystem
+
+> **2026-12-10 consolidation:** all five backends merged into `backend/platform-api` (one `platform_db`, one schema + Flyway history per module). Per-product API paths, ports, databases and `render-{product}.yaml` blueprints below are historical — current topology: [`docs/deployment/README.md`](deployment/README.md).
+>
+> (Last full review 2026-10-15.)
 
 ## Consulting — MVP v1.0.0 (Phases 1-10, per README)
 
@@ -19,7 +23,7 @@ delivery. All correctly labelled in code; portal/API never claim otherwise.
 Gap (NEW finding): the deployed API at api.consulting.fixna.in returns
 HTTP 503 (2026-10-09) — Render-side, owner action required.
 
-## LocalBoost — in monorepo; prod still on standalone repo until cutover
+## LocalBoost — module of platform-api (prod cutover to shared backend)
 
 Real and working: JWT auth + auth-surface rate limiting, businesses CRUD,
 campaigns lifecycle, leads + status transitions, geo targets, dashboard
@@ -50,12 +54,12 @@ NEW 2026-10-15: Products page updated with all 5 live products (LocalBoost, Cons
 
 ## Website Audit — LIVE at https://websiteaudit.fixna.in
 
-Separate deploy unit per the Website Audit & Invoice Assistant blueprint.
-API `backend/website-audit-api` (Spring Boot 3.5.6, port 8082, DB `website_audit`,
-Flyway V1–V3) + Web `frontend/website-audit-web` (Next.js 16, port 3003).
-Deploy: `render-website-audit.yaml` + `backend/website-audit-api/Dockerfile`
+Module of the shared platform-api backend (web deploys separately).
+API module in `backend/platform-api` (`websiteaudit` schema, Flyway V1–V6) + Web
+`frontend/website-audit-web` (Next.js 16, dev port 3003).
+Deploy: shared `render-platform-api.yaml`
 (+ Vercel). Docs: `docs/products/website-audit.md`,
-`docs/deployment/website-audit.md`. CI: `website-audit-api` + `website-audit-web` jobs.
+`docs/deployment/website-audit.md`. CI: `platform-api` job + `website-audit-web` build.
 
 Real and working: JWT auth + refresh + `/me`, tenant/RBAC isolation, bounded
 crawl with SSRF/DNS-rebinding-guarded pinned-IP fetcher (ADR-009/010),
@@ -71,13 +75,12 @@ and a missing `JwtService.properties()` accessor.
 
 ## Invoice Assistant — LIVE at https://invoice.fixna.in
 
-Separate deploy unit. API `backend/invoice-assistant-api` (Spring Boot 3.5.6,
-port 8083, DB `invoice_assistant`, Flyway V1–V6) + Web
-`frontend/invoice-assistant-web` (Next.js 16, port 3004). Deploy:
-`render-invoice-assistant.yaml` + `backend/invoice-assistant-api/Dockerfile`
-(+ Vercel). Docs: `docs/products/invoice-assistant.md`,
-`docs/deployment/invoice-assistant.md`. CI: `invoice-assistant-api` +
-`invoice-assistant-web` jobs.
+Module of the shared platform-api backend. API in `backend/platform-api`
+(`invoiceassistant` schema, Flyway V1–V11) + Web
+`frontend/invoice-assistant-web` (Next.js 16, dev port 3004). Deploy: shared
+`render-platform-api.yaml` (+ Vercel). Docs: `docs/products/invoice-assistant.md`,
+`docs/deployment/invoice-assistant.md`. CI: `platform-api` job +
+`invoice-assistant-web` build.
 
 Real and working: JWT auth + refresh + `/me`, tenant/RBAC isolation, private
 PDF intake (ADR-011: PDF-only ≤10MB, magic-byte, sha256, private FileStorage,
@@ -96,23 +99,21 @@ constructor, missing `JwtService.properties()` accessor, and a
 `ConfidenceGate.blocksApprovalUntilConfirmed` logic bug (hidden <0.70 fields
 incorrectly blocked approval — caught by ConfidenceGateTest).
 
-Known limitation (owner action): Render web filesystem is ephemeral — attach a
-persistent disk and set `FIXNA_FILE_STORAGE_PATH=/var/data/invoice-files` before
-live uploads, or move to object storage behind `FileStorage`.
+Known limitation (owner action): the shared platform-api container filesystem is ephemeral — attach a persistent volume to the platform-api service and set `FIXNA_FILE_STORAGE_PATH=/var/data/invoice-files` before live uploads, or move to object storage behind `FileStorage`. See [`docs/deployment/invoice-assistant.md`](deployment/invoice-assistant.md).
 
 ## Hospitality — LIVE at https://hospitality.fixna.in
 
-Separate deploy unit. API `backend/hospitality-api` (Spring Boot 3.5.6,
-port 8084, DB `hospitality`, Flyway) + Web
-`frontend/hospitality-web` (Next.js 16, port 3005). Deploy:
-`render-hospitality.yaml` + `backend/hospitality-api/Dockerfile`
+Module of the shared platform-api backend. API in `backend/platform-api`
+(`hospitality` schema, Flyway V1–V5) + Web
+`frontend/hospitality-web` (Next.js 16, dev port 3002). Deploy:
+shared `render-platform-api.yaml`
 (+ Vercel). Docs: `docs/products/hospitality.md`,
 `docs/deployment/hospitality.md`.
 
 Real and working: JWT auth + refresh + `/me`, tenant/RBAC isolation,
 operations, guest experiences, service workflows, business configuration.
 
-## Shared platform (fixna-platform-common 1.0.0)
+## Shared platform (fixna-platform-common + platform-api)
 
 Request IDs, CORS, security headers, global error envelope, password config.
 7 tests. Used by all APIs via Maven (bootstrap:maven installs to .m2).

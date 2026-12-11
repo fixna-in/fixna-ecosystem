@@ -1,0 +1,37 @@
+# Local profile — platform-api against native PostgreSQL (platform_db).
+# Supply DATABASE_PASSWORD (or POSTGRES_PASSWORD) and FIXNA_JWT_SECRET at runtime.
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/platform_db}
+    username: ${DATABASE_USERNAME:${POSTGRES_USER:platform_user}}
+    password: ${DATABASE_PASSWORD:${POSTGRES_PASSWORD:}}
+  flyway:
+    enabled: true
+    # Leave user/password unset locally: FlywaySchemaStrategy then falls back
+    # to the datasource pair (platform_user). For a dedicated DDL owner,
+    # set SPRING_FLYWAY_USER + SPRING_FLYWAY_PASSWORD (e.g. fixna_user).
+    user: ${SPRING_FLYWAY_USER:${FLYWAY_USER:}}
+    password: ${SPRING_FLYWAY_PASSWORD:${FLYWAY_PASSWORD:}}
+    locations: classpath:db/migration/platform
+    default-schema: platform
+    schemas: platform,localboost,consulting,hospitality,websiteaudit,invoiceassistant
+    create-schemas: false
+
+fixna:
+  security:
+    jwt:
+      secret: ${FIXNA_JWT_SECRET:dev-only-secret-change-me-in-production-32bytes-minimum!!}
+    cors:
+      allowed-origins: ${FIXNA_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002,http://localhost:3003,http://127.0.0.1:3003,http://localhost:3004,http://127.0.0.1:3004}
+    # Local SSO: host-scoped cookie on localhost, Secure off (plain HTTP dev).
+    session:
+      cookie-domain: ${AUTH_SESSION_COOKIE_DOMAIN:}
+      cookie-secure: ${AUTH_SESSION_COOKIE_SECURE:false}
+      enforce-origin-check: ${AUTH_SESSION_ENFORCE_ORIGIN_CHECK:true}
+
+logging:
+  level:
+    in.fixna.platform: DEBUG

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { consultingExpertise, engagementModels } from "@/content/consulting";
 import { canonicalFor } from "@/lib/canonical";
+import { ContactLink } from "@/components/contact-link";
 
 export const metadata = {
   title: "Consulting",
@@ -35,11 +36,11 @@ export default function ConsultingPage() {
               ["Architecture Review", "Define the technical direction and make trade-offs explicit.", "/contact"],
               ["Cloud Modernization Assessment", "Design cloud-native platforms that are secure, observable, and scalable.", "/contact"],
               ["AI Workflow Assessment", "Identify high-value AI use cases and build responsible workflows.", "/contact"],
-            ].map(([title, text, href]) => (
+            ].map(([title, text]) => (
               <article className="card" key={title}>
                 <h3>{title}</h3>
                 <p>{text}</p>
-                <p><Link className="button button-secondary" href={href}>Start with this service</Link></p>
+                <p><ContactLink className="button button-secondary">Start with this service</ContactLink></p>
               </article>
             ))}
           </div>
@@ -79,7 +80,7 @@ export default function ConsultingPage() {
             <p className="eyebrow">Let’s discuss your requirement</p>
             <h2 id="consulting-cta-title">Tell us what needs to be built, modernized, or improved.</h2>
           </div>
-            <Link className="button button-primary" href="/contact">Discuss Your Requirement</Link>
+            <ContactLink className="button button-primary">Discuss Your Requirement</ContactLink>
           </div>
         </div>
       </section>

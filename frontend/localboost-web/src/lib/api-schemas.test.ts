@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoginSchema, AuthResponseSchema } from "@/lib/auth-api";
+import { LoginSchema, RegisterSchema } from "@/lib/auth-api";
 import { CampaignInputSchema } from "@/lib/campaign-api";
 import { toApiError } from "@/lib/api-client";
 
@@ -10,18 +10,17 @@ describe("auth schemas", () => {
     );
   });
 
-  it("parses an auth response", () => {
+  // Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 5): there are no
+  // module tokens to parse — login/register only validate the form and then
+  // call the central /api/v1/platform/auth/** endpoints.
+  it("rejects invalid registration", () => {
     expect(
-      AuthResponseSchema.safeParse({
-        accessToken: "a",
-        refreshToken: "r",
-        tokenType: "Bearer",
-        expiresInSeconds: 900,
-        userId: "u1",
-        tenantId: "t1",
-        role: "TENANT_OWNER",
+      RegisterSchema.safeParse({
+        email: "x",
+        password: "short",
+        tenantName: "",
       }).success,
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 

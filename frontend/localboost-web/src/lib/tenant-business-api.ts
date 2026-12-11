@@ -3,20 +3,23 @@ import { apiClient } from "./api-client";
 
 /**
  * Tenant + business APIs — mirrors TenantController and BusinessController.
- * Tenant scope always derives from the JWT; no tenantId is sent.
+ * Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 5): tenant identity is
+ * central (platform.tenants); scope derives from the central session context
+ * server-side, never from client input.
  */
 
 export const TenantSchema = z.object({
   id: z.string(),
   name: z.string(),
-  type: z.string().optional(),
+  tenantCode: z.string().nullable().optional(),
+  status: z.string().nullable().optional(),
 });
 export type Tenant = z.infer<typeof TenantSchema>;
 
 export const MembershipSchema = z.object({
   userId: z.string(),
   email: z.string().optional(),
-  role: z.string(),
+  role: z.string().nullable().optional(),
 });
 export type Membership = z.infer<typeof MembershipSchema>;
 

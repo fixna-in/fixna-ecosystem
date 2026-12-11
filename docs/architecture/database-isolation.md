@@ -1,54 +1,68 @@
 # Database isolation
 
-Each product has its **own PostgreSQL database** and **own Flyway migration directory**. Migrations must never be merged or shared between products.
+Since the 2026-12-10 consolidation, all products share **one PostgreSQL
+database** (`platform_db`) but stay isolated by **schema**: one schema and one
+Flyway history per module. Migration files must never be merged or shared
+between schema directories.
 
-## Databases
+## Topology
 
-| Product | Database name | Native PostgreSQL port | Migrations |
-|---------|---------------|------------|------------|
-| LocalBoost | `localboost` | 5432 | `backend/localboost-api/src/main/resources/db/migration/` |
-| Consulting | `consulting` | 5432 | `backend/consulting-api/src/main/resources/db/migration/` |
+| Module | Schema | Migrations |
+|--------|--------|------------|
+| Shared identity/contact/billing | `platform` | `backend/platform-api/src/main/resources/db/migration/platform/` |
+| LocalBoost | `localboost` | `backend/platform-api/src/main/resources/db/migration/localboost/` |
+| Consulting | `consulting` | `backend/platform-api/src/main/resources/db/migration/consulting/` |
+| Hospitality | `hospitality` | `backend/platform-api/src/main/resources/db/migration/hospitality/` |
+| Website Audit | `websiteaudit` | `backend/platform-api/src/main/resources/db/migration/websiteaudit/` |
+| Invoice Assistant | `invoiceassistant` | `backend/platform-api/src/main/resources/db/migration/invoiceassistant/` |
 
-Each environment has its own PostgreSQL instance. Consulting uses a database named `consulting` in local, staging, and production; do not share one physical database across environments. Docker Compose remains an optional local setup and publishes its two PostgreSQL services on ports 5432 and 5433.
-
-```bash
-docker compose up -d
-```
+Each environment has its own PostgreSQL instance/database. Locally,
+`docker compose up -d` provides `platform_db` on `localhost:5432` (plus Redis
+and Mailhog).
 
 ## Connection defaults
 
 ```bash
-# LocalBoost native PostgreSQL
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/localboost
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your-local-postgres-password
+# Runtime (DML only)
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/platform_db
+DATABASE_USERNAME=platform_user
+DATABASE_PASSWORD=your-runtime-password
 
-# Consulting native PostgreSQL (activate the local Spring profile)
-SPRING_PROFILES_ACTIVE=local
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/consulting
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your-local-postgres-password
-
-# Optional Compose endpoint
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/consulting
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=change-me
+# Flyway (DDL owner)
+SPRING_FLYWAY_USER=fixna_user
+SPRING_FLYWAY_PASSWORD=your-admin-password
 ```
 
-Flyway runs automatically on API startup (`spring.flyway.enabled: true`).
+Flyway runs automatically on platform-api startup — one instance per schema
+(`FlywaySchemaStrategy`), each with its own `flyway_schema_history` table.
+Provision roles/schemas before the first boot with
+`tools/platform/sql/create-platform-database.sql`; see
+[`docs/database/README.md`](../database/README.md).
 
 ## Rules
 
-1. **Never merge** `consulting-api` and `localboost-api` migration files.
-2. **Never point** LocalBoost API at the Consulting database (or vice versa).
-3. Production databases are provisioned per product in Render/Neon.
-4. LocalBoost production currently uses database `fixna` on Neon — do not rename without a planned migration.
+1. **Never merge** migration files across schema directories — version numbers
+   are only unique within their schema's history.
+2. **Every entity declares its module schema** (`@Table(schema = …)`); the
+   only unqualified entities are the shared billing tables from
+   `fixna-platform-common`, resolved to `platform` via
+   `hibernate.default_schema=platform` (guarded by
+   `EntitySchemaQualificationTest`).
+3. **Runtime never connects as the DDL owner** — `platform_user` (DML) for the
+   app, `fixna_user` for Flyway.
+4. Production `platform_db` is provisioned once per environment (Dokploy
+   managed PostgreSQL or Render Postgres via `render-platform-api.yaml`).
 
 ## Migration index
 
-| Product | Versions | Docs |
+| Module (schema) | Versions | Docs |
 |---------|----------|------|
-| LocalBoost | V1–V9 | [`docs/database/README.md`](../database/README.md), [`docs/products/localboost/`](../products/localboost/) |
-| Consulting | V1–V9 | [`docs/implementation/`](../implementation/) phase docs |
+| platform | V1–V4 | [`docs/database/README.md`](../database/README.md) |
+| localboost | V1–V12 | [`docs/database/README.md`](../database/README.md), [`docs/products/localboost/`](../products/localboost/) |
+| consulting | V1–V20 | [`docs/implementation/`](../implementation/) phase docs |
+| hospitality | V1–V5 | [`docs/database/README.md`](../database/README.md) |
+| websiteaudit | V1–V6 | [`docs/specs/website-audit-database-design.md`](../specs/website-audit-database-design.md) |
+| invoiceassistant | V1–V11 | [`docs/specs/invoice-assistant-database-design.md`](../specs/invoice-assistant-database-design.md) |
 
-See [ADR-008](../decisions/ADR-008-database-isolation.md).
+See [ADR-008](../decisions/ADR-008-database-isolation.md) (historical: written
+for the pre-consolidation per-product-database topology).

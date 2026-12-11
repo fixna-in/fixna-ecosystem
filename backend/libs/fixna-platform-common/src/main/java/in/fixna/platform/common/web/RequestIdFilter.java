@@ -43,8 +43,9 @@ public class RequestIdFilter extends OncePerRequestFilter {
         this.tracer = tracer != null ? tracer : Optional.empty();
     }
 
-    /** Package-visible for unit tests without a Spring context. */
-    static RequestIdFilter forTests(Tracer tracer) {
+    /** Test seam for unit tests without a Spring context (public so migrated
+     *  module tests in other packages can use it after consolidation). */
+    public static RequestIdFilter forTests(Tracer tracer) {
         return new RequestIdFilter(Optional.ofNullable(tracer));
     }
 

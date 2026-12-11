@@ -1,0 +1,63 @@
+# Production profile — single platform_db / platform_user datasource.
+# Secrets (DATABASE_PASSWORD, FIXNA_JWT_SECRET) must come from the environment.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/platform_db}
+    username: ${SPRING_DATASOURCE_USERNAME:${DATABASE_USERNAME:${POSTGRES_USER:platform_user}}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DATABASE_PASSWORD:${POSTGRES_PASSWORD:}}}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:50}
+      minimum-idle: ${DB_POOL_MIN:10}
+      connection-timeout: ${DB_CONN_TIMEOUT_MS:2000}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
+    # DDL-capable owner role (fixna_user) — NOT the app datasource user.
+    # Set SPRING_FLYWAY_USER + SPRING_FLYWAY_PASSWORD in the environment.
+    # Deliberately no DATABASE_PASSWORD fallback: mixing the owner user with
+    # the app password would only fail authentication less clearly.
+    user: ${SPRING_FLYWAY_USER:${FLYWAY_USER:fixna_user}}
+    password: ${SPRING_FLYWAY_PASSWORD:${FLYWAY_PASSWORD:}}
+    locations: classpath:db/migration/platform
+    default-schema: platform
+    schemas: platform,localboost,consulting,hospitality,websiteaudit,invoiceassistant
+    create-schemas: false
+
+fixna:
+  app-env: prod
+  security:
+    jwt:
+      secret: ${FIXNA_JWT_SECRET}
+    cors:
+      allowed-origins: ${FIXNA_CORS_ALLOWED_ORIGINS}
+    hsts-enabled: ${FIXNA_HSTS_ENABLED:true}
+    rate-limit:
+      per-ip-per-minute: ${FIXNA_RATE_LIMIT_PER_IP_PER_MINUTE:100}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+logging:
+  level:
+    root: ERROR
+    in.fixna.platform: WARN
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

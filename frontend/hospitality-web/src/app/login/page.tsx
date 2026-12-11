@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/lib/auth-context';
 import { ThemeToggle } from '@fixna/design-system';
+import { BrandMark } from '@fixna/brand';
 
 interface LoginValues {
   email: string;
@@ -27,8 +28,9 @@ export default function LoginPage() {
       <header className="border-b border-border bg-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 gap-3">
-            <Link href="/" className="text-xl font-bold text-foreground">
-              Fixna Hospitality
+            <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold text-foreground">
+              <BrandMark width={32} height={32} />
+              <span>Fixna Hospitality</span>
             </Link>
             <nav className="flex items-center gap-3">
               <Link href="/register" className="text-muted-foreground hover:text-foreground">

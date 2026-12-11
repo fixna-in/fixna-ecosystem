@@ -1,7 +1,9 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { watchAuthState } from '@fixna/auth-client';
 import { API_BASE } from './api-base';
+import { createCentralAuthClient, globalLogout } from './sso';
 
 interface User {
   id: string;
@@ -26,108 +28,67 @@ interface RegisterData {
   lastName?: string;
 }
 
-interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
-  userId: string;
-  tenantId: string;
-  role: string;
-}
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function splitName(name: string): { firstName: string | null; lastName: string | null } {
+  const parts = name.trim().split(/\s+/);
+  return { firstName: parts[0] ?? null, lastName: parts.length > 1 ? parts.slice(1).join(' ') : null };
+}
+
+/**
+ * Fully-central auth (CENTRAL_AUTH_PROGRESS.md Chunk 2): the only credential
+ * is the HttpOnly FIXNA_SESSION cookie issued by /api/v1/platform/auth/**.
+ * No module tokens are stored or sent; product authorization is resolved
+ * server-side per request from the central entitlement.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchUser = async () => {
-    const accessToken = localStorage.getItem('accessToken');
-    if (!accessToken) {
-      setIsLoading(false);
-      return;
-    }
-
+  const fetchUser = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/v1/me`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-      } else {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+      const me = await createCentralAuthClient(API_BASE).me();
+      if (!me) {
+        setUser(null);
+        return;
       }
+      setUser({ id: me.user.id, email: me.user.email, ...splitName(me.user.name) });
     } catch {
       // Ignore errors, user stays logged out
+      setUser(null);
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchUser();
   }, []);
 
+  useEffect(() => {
+    void fetchUser();
+    // Global logout in any Fixna tab drops this tab's identity immediately
+    // (server-side revocation already rejects the next API call).
+    return watchAuthState(() => setUser(null));
+  }, [fetchUser]);
+
   const login = async (email: string, password: string) => {
-    const res = await fetch(`${API_BASE}/v1/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) {
-      const error = await res.json();
-      throw new Error(error.message || 'Login failed');
-    }
-    const data: AuthResponse = await res.json();
-    localStorage.setItem('accessToken', data.accessToken);
-    localStorage.setItem('refreshToken', data.refreshToken);
+    await createCentralAuthClient(API_BASE).login(email, password);
     await fetchUser();
   };
 
   const register = async (data: RegisterData) => {
-    const res = await fetch(`${API_BASE}/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-      const error = await res.json();
-      throw new Error(error.message || 'Registration failed');
-    }
-    const authData: AuthResponse = await res.json();
-    localStorage.setItem('accessToken', authData.accessToken);
-    localStorage.setItem('refreshToken', authData.refreshToken);
+    const name = [data.firstName, data.lastName].filter(Boolean).join(' ') || 'User';
+    await createCentralAuthClient(API_BASE).signup(name, data.email, data.password);
     await fetchUser();
   };
 
   const logout = async () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    // Global logout: revoke the central FIXNA_SESSION server-side first so
+    // every Fixna product rejects it.
+    await globalLogout(API_BASE);
     setUser(null);
   };
 
   const refreshAuth = async () => {
-    const refreshToken = localStorage.getItem('refreshToken');
-    if (!refreshToken) return;
-
-    try {
-      const res = await fetch(`${API_BASE}/v1/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      });
-      if (res.ok) {
-        const data: AuthResponse = await res.json();
-        localStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
-        await fetchUser();
-      } else {
-        await logout();
-      }
-    } catch {
-      await logout();
-    }
+    // Cookie sessions are not refreshed client-side; re-probe identity.
+    await fetchUser();
   };
 
   return (

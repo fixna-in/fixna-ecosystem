@@ -1,6 +1,4 @@
-import apiClient from './api-client';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8082/api';
+import apiClient, { API_BASE } from './api-client';
 
 export interface AuditCheck {
   id: string;
@@ -39,40 +37,39 @@ export interface FixSuggestionResponse {
 }
 
 export async function listAudits(): Promise<Audit[]> {
-  const { data } = await apiClient.get('/v1/website-audits');
+  const { data } = await apiClient.get('/website-audits');
   return data;
 }
 
 export async function getAudit(id: string): Promise<Audit> {
-  const { data } = await apiClient.get(`/v1/website-audits/${id}`);
+  const { data } = await apiClient.get(`/website-audits/${id}`);
   return data;
 }
 
 export async function submitJob(url: string, crawl: boolean): Promise<AuditJob> {
-  const { data } = await apiClient.post('/v1/website-audits/jobs', { url, crawl });
+  const { data } = await apiClient.post('/website-audits/jobs', { url, crawl });
   return data;
 }
 
 export async function getJob(jobId: string): Promise<AuditJob> {
-  const { data } = await apiClient.get(`/v1/website-audits/jobs/${jobId}`);
+  const { data } = await apiClient.get(`/website-audits/jobs/${jobId}`);
   return data;
 }
 
 export async function cancelJob(jobId: string): Promise<AuditJob> {
-  const { data } = await apiClient.post(`/v1/website-audits/jobs/${jobId}/cancel`);
+  const { data } = await apiClient.post(`/website-audits/jobs/${jobId}/cancel`);
   return data;
 }
 
 export async function suggestFixes(id: string): Promise<FixSuggestionResponse> {
-  const { data } = await apiClient.post(`/v1/website-audits/${id}/fixes`);
+  const { data } = await apiClient.post(`/website-audits/${id}/fixes`);
   return data;
 }
 
-/** Report requires a Authorization header, so fetch it as a blob and open via object URL. */
+/** Report requires the central session cookie, so fetch it as a blob and open via object URL. */
 export async function fetchReportBlob(id: string): Promise<Blob> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-  const res = await fetch(`${API_BASE}/v1/website-audits/${id}/report`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  const res = await fetch(`${API_BASE}/website-audits/${id}/report`, {
+    credentials: 'include',
   });
   if (!res.ok) {
     throw new Error(`Report download failed (${res.status})`);

@@ -1,7 +1,0 @@
-spring:
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5436/hospitality_db}
-    username: ${POSTGRES_USER:hospitality_user}
-    password: ${POSTGRES_PASSWORD:change-me}
-  flyway:
-    baseline-on-migrate: true
