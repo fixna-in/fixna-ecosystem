@@ -104,8 +104,62 @@ function loadGoogleIdentityServices(
       resolve({
         openAccountChooser: () =>
           new Promise<GoogleAuthResult>((chooserResolve) => {
-            win.__fixnaGooglePending = chooserResolve;
-            let settledByPrompt = false;
+            let settled = false;
+            // Settle exactly once: credential callback, fallback errors, and
+            // the safety timeout below all converge here. Without a settle
+            // path for the rendered-button popup (close/error), the promise
+            // never resolves and the login page stays in its loading state
+            // (Google button "Connecting…", email form disabled) until reload.
+            const settle = (result: GoogleAuthResult) => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timeoutId);
+              if (win.__fixnaGooglePending === settle) {
+                win.__fixnaGooglePending = null;
+              }
+              chooserResolve(result);
+            };
+            win.__fixnaGooglePending = settle;
+            // Safety net: if neither the credential callback nor a prompt
+            // moment settles the flow (popup closed/blocked, FedCM stall),
+            // resolve as a failure after 60s instead of hanging forever.
+            const timeoutId = window.setTimeout(() => {
+              settle({
+                ok: false,
+                code: "GOOGLE_AUTH_TIMEOUT",
+                message: "Google sign-in timed out. Please try again.",
+              });
+            }, 60_000);
+            const openRenderedChooser = () => {
+              if (!renderedButton) {
+                settle({
+                  ok: false,
+                  code: "GOOGLE_AUTH_FAILED",
+                  message: "Google sign-in could not be started. Please try again.",
+                });
+                return;
+              }
+              // Clicking Google's button opens its account-chooser popup.
+              // If the user closes that popup (or Google errors it, e.g.
+              // 401 invalid_client from an unregistered origin), no
+              // credential callback fires — so also listen for the moment
+              // and settle as cancelled. The 60s timeout is the backstop.
+              googleId.prompt((notification) => {
+                const reason =
+                  notification?.getDismissedReason?.() ??
+                  notification?.getNotDisplayedReason?.() ??
+                  notification?.getSkippedReason?.() ??
+                  "unknown";
+                // eslint-disable-next-line no-console
+                console.warn(`[fixna-web] Google prompt moment: ${reason}`);
+                settle({
+                  ok: false,
+                  code: "GOOGLE_AUTH_CANCELLED",
+                  message: "Google sign-in was cancelled. Please try again.",
+                });
+              });
+              renderedButton.click();
+            };
             try {
               googleId.prompt((notification) => {
                 // Structured diagnostics (Google logs the precise reason — e.g.
@@ -121,25 +175,14 @@ function loadGoogleIdentityServices(
                 const suppressed =
                   (typeof notification?.isNotDisplayed === "function" && notification.isNotDisplayed()) ||
                   (typeof notification?.isSkippedMoment === "function" && notification.isSkippedMoment());
-                if (suppressed && !settledByPrompt) {
-                  settledByPrompt = true;
+                if (suppressed) {
                   // One Tap suppressed (recent sign-out, cooldown, FedCM):
                   // fall back to the rendered-button account chooser popup.
-                  if (renderedButton) {
-                    renderedButton.click();
-                  } else {
-                    win.__fixnaGooglePending = null;
-                    chooserResolve({ ok: false, code: "GOOGLE_AUTH_FAILED", message: "Google sign-in could not be started. Please try again." });
-                  }
+                  openRenderedChooser();
                 }
               });
             } catch {
-              if (renderedButton) {
-                renderedButton.click();
-              } else {
-                win.__fixnaGooglePending = null;
-                chooserResolve({ ok: false, code: "GOOGLE_AUTH_FAILED", message: "Google sign-in could not be started. Please try again." });
-              }
+              openRenderedChooser();
             }
           }),
       });

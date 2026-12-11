@@ -9,6 +9,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -38,6 +41,10 @@ public class AuditLog {
     @Column(name = "resource_id", length = 100)
     private String resourceId;
 
+    // JSON text bound as jsonb (see CentralIdentityAuditEvent): without
+    // @JdbcTypeCode(SqlTypes.JSON) Hibernate binds VARCHAR and PostgreSQL
+    // rejects inserts into the jsonb column.
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private String metadata;
 
