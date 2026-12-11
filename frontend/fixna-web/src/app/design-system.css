@@ -346,6 +346,39 @@ p { margin: 0; color: var(--muted-foreground); }
 
 .section-callout { display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
 
+/* ---- Auth (login / signup) ---------------------------------------------------- */
+/* Centered narrow card: brand mark, heading, Google button, divider, email
+   form, full-width submit, switch link. All values use shared design tokens
+   so the card follows the light/dark themes automatically. */
+.auth-main { display: flex; justify-content: center; padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(3.5rem, 7vw, 5rem); }
+.auth-card { width: 100%; max-width: 440px; padding: clamp(1.75rem, 4vw, 2.25rem); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-soft); }
+.auth-brand { display: flex; align-items: center; justify-content: center; gap: 0.55rem; margin-bottom: 1.6rem; color: var(--ink); font-weight: 700; text-decoration: none; }
+.auth-brand:hover { text-decoration: none; }
+.auth-heading { margin: 0 0 0.55rem; font-size: clamp(1.6rem, 3.5vw, 1.95rem); text-align: center; }
+.auth-sub { margin: 0 0 1.75rem; color: var(--muted-foreground); font-size: 0.95rem; text-align: center; }
+.auth-card .form-error { margin-bottom: 1.25rem; padding: 0.7rem 0.85rem; border: 1px solid var(--danger); border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); font-size: 0.9rem; font-weight: 500; }
+.oauth-button { display: flex; align-items: center; justify-content: center; gap: 0.7rem; width: 100%; min-height: 48px; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--foreground); font-weight: 600; cursor: pointer; transition: background var(--transition), border-color var(--transition), color var(--transition); }
+.oauth-button:hover:not(:disabled) { background: var(--surface-muted); border-color: var(--muted-foreground); }
+.oauth-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.oauth-icon { display: inline-flex; flex: 0 0 auto; }
+.divider { display: flex; align-items: center; gap: 1rem; margin: 1.4rem 0; color: var(--muted-foreground); font-size: 0.85rem; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.divider span { white-space: nowrap; }
+.auth-form { display: grid; gap: 1.05rem; }
+.auth-card .field input { min-height: 48px; background: var(--background); }
+.auth-submit { width: 100%; min-height: 48px; margin-top: 0.35rem; }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+.error-text { color: var(--danger); font-size: 0.82rem; font-weight: 500; }
+.auth-switch { margin-top: 0.35rem; color: var(--muted-foreground); font-size: 0.92rem; text-align: center; }
+.text-link { color: var(--link); font-weight: 600; }
+
+@media (max-width: 520px) {
+  .auth-main { padding-top: 1.5rem; }
+  .auth-card { padding: 1.5rem 1.25rem; }
+  .auth-brand { margin-bottom: 1.25rem; }
+}
+
+
 /* ---- Responsive ------------------------------------------------------------------ */
 @media (max-width: 980px) {
   .card-grid-3, .card-grid-4, .capability-grid, .technology-grid, .why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
