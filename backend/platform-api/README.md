@@ -52,7 +52,8 @@ websiteaudit V6, invoiceassistant V11). Verify with
 
 ## CI / image publishing
 
-`.github/workflows/build-apis.yml` builds and pushes
+`.github/workflows/ci.yml` (the `Platform API image` job, after the
+`Platform API — test & package` validation job passes) builds and pushes
 `ghcr.io/fixna-in/platform-api` (tags: `dev`/`prod` by branch,
 `build-<run_number>`, `sha-<short-sha-7>` — e.g. `sha-b72a515`; there is
 **no** bare-short-SHA tag like `b72a515`) whenever files under

@@ -28,7 +28,5 @@ One deployable, one `platform_db`, one schema + Flyway history per module. Local
 | `frontend/fixna-web` | `@fixna/web` | `3002` | Plain CSS (`@fixna/design-system`) | Public corporate site (11 routes, `/api/contact` Google Sheets + mailto fallback) |
 
 ## 3. CI/CD & Deployment Configs
-- `.github/workflows/ci.yml` (`main`, `develop`): runs `fixna-platform-common`, the consolidated `platform-api` (tests + package + migration count checks), and all 6 web app builds.
-- `.github/workflows/build-apis.yml` (`main`, `dev`): builds/pushes the single `ghcr.io/fixna-in/platform-api` image and triggers `DOKPLOY_HOOK_PLATFORM_API_DEV` on `dev`.
-- `.github/workflows/build-uis.yml` (`main`, `dev`): currently builds/pushes `frontend/fixna-web` only.
+- `.github/workflows/ci.yml` (`main`, `develop`, `dev`) — the single pipeline (consolidated 2026-12-11; former `build-apis.yml`/`build-uis.yml` deleted): a `changes` job path-gates everything, validation runs `fixna-platform-common`, the consolidated `platform-api` (tests + package + migration count checks) and all 6 web app builds; on push/dispatch to `main`/`dev` it then builds/pushes the `ghcr.io/fixna-in/platform-api` image (`DOKPLOY_HOOK_PLATFORM_API_DEV` on `dev`) and the `frontend/fixna-web` image (`DOKPLOY_DEPLOY_HOOK` on `dev`), and ends with a `CI gate` aggregator check.
 - `render-platform-api.yaml` (single root blueprint) + `.env.example` + `tools/platform/sql/*.sql` + `docs/DOKPLOY_DEPLOY.md`.

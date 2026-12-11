@@ -34,6 +34,9 @@ Use this checklist when debugging auth, persistence, builds, or security in exis
 - **Auth & health scaffold only:** No hospitality domain endpoints exist yet (frontend `/dashboard` is a placeholder).
 - **JWT claims:** `JwtService` lacks `jti` and uses `"tid"` instead of `"tenantId"`.
 
+## `fixna-web` (corporate site)
+- **Auth BFF requires `FIXNA_API_ORIGIN` (runtime env, server-side only):** `/api/auth/*` routes proxy to `${FIXNA_API_ORIGIN}/api/v1/platform/auth/**`. There is deliberately no production default in code — unset in production fails closed with 503 `AUTH_UNAVAILABLE` (server log names the missing variable) instead of silently calling `localhost:8080` (the 2026-12-11 prod login outage: Vercel had no such env var, and no `api.*.fixna.in` DNS record existed for the Dokploy/Render host). Set it in Vercel (project env) or Dokploy runtime env to the deployed platform-api origin; schemeless hosts are repaired with `https://`. Guarded by `frontend/fixna-web/src/app/api/auth/proxy.test.ts`.
+
 ## Repository Hygiene & Seeds
 - **Seed password hashes:** The `fixnainfo@gmail.com` seed migrations (`consulting-api` `V19`, `localboost-api` `V11`, `website-audit-api` `V5`, `invoice-assistant-api` `V10`, `hospitality-api` `V4`) contain a 61-char placeholder string (`$2a$10$X13s0...`) rather than a valid 60-char BCrypt hash.
 - **Leftover files (historical, standalone era):** `services/consulting-api/target/`, `.LCK*.java~` lock files, `backend/invoice-assistant-api/pom-part-marker.txt` — all removed with the standalone APIs; if similar debris reappears under `backend/platform-api`, delete it.
