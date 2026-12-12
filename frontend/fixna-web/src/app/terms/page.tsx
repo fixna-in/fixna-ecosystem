@@ -8,11 +8,11 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <main className="legal-page">
-      <section className="page-hero page-hero--compact">
+    <div className="legal-page">
+      <section className="page-hero page-hero--compact" aria-labelledby="terms-title">
         <div className="container narrow">
           <p className="page-kicker">Terms</p>
-          <h1>Website Terms</h1>
+          <h1 id="terms-title">Website Terms</h1>
           <p>These terms govern use of the Fixna public website.</p>
         </div>
       </section>
@@ -31,6 +31,6 @@ export default function TermsPage() {
           <p>Fixna may update these terms at any time. Continued use of the website after changes are published indicates acceptance of the updated terms.</p>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

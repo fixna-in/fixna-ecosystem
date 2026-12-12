@@ -1,0 +1,73 @@
+/* =============================================================================
+ * Fixna authenticated portal — shell (sidebar, header, account menu).
+ * Loaded only by app/dashboard/layout.tsx so the public site is untouched.
+ * Uses the shared semantic tokens (Geist + coral accent) in both themes.
+ * ========================================================================== */
+
+.portal-root { min-height: 100vh; background: var(--background); color: var(--foreground); }
+
+.portal-shell {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns var(--transition);
+}
+.portal-shell--collapsed { grid-template-columns: 76px minmax(0, 1fr); }
+
+/* ---- Sidebar -------------------------------------------------------------- */
+.portal-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.1rem 0.9rem;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.portal-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 40px; }
+.portal-brand-wordmark { white-space: nowrap; }
+.portal-shell--collapsed .portal-brand-wordmark,
+.portal-shell--collapsed .portal-nav-label,
+.portal-shell--collapsed .portal-sidebar-user-text { display: none; }
+.portal-sidebar-user {
+  display: flex; align-items: center; gap: 0.7rem; min-width: 0;
+  padding: 0.7rem; border: 1px solid var(--line); border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+.portal-sidebar-user-text { display: grid; min-width: 0; }
+.portal-sidebar-user-text strong { color: var(--foreground); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portal-sidebar-user-text small { color: var(--muted-foreground); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.portal-nav-list { display: grid; gap: 0.3rem; padding: 0; margin: 0; list-style: none; }
+.portal-nav-link {
+  display: flex; align-items: center; gap: 0.7rem; min-height: 44px;
+  padding: 0.6rem 0.75rem; border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--muted-foreground);
+  font: inherit; font-size: 0.925rem; font-weight: 550; text-decoration: none;
+  cursor: pointer; transition: background var(--transition), color var(--transition);
+  text-align: left; width: 100%;
+}
+.portal-nav-link:hover { background: var(--surface-muted); color: var(--foreground); }
+.portal-nav-link[aria-current="page"] {
+  background: var(--tint-accent); color: var(--primary); font-weight: 650;
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.portal-nav-link svg { flex: 0 0 auto; }
+.portal-nav-label { white-space: nowrap; }
+.portal-nav-link--action:disabled { opacity: 0.55; cursor: wait; }
+
+.portal-sidebar-foot { margin-top: auto; display: grid; gap: 0.3rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+
+/* ---- Avatars --------------------------------------------------------------- */
+.portal-avatar {
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 2.5rem; height: 2.5rem; border-radius: 999px;
+  background: var(--primary); color: var(--primary-foreground);
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em;
+}
+.portal-avatar--sm { width: 2rem; height: 2rem; font-size: 0.68rem; }
+.portal-avatar--lg { width: 4rem; height: 4rem; font-size: 1.15rem; }

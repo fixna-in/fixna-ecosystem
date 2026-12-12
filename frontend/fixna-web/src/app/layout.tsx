@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, IBM_Plex_Mono, Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import { PageShell } from "@/components/page-shell";
 import { siteUrl } from "@/lib/site-url";
 import { ThemeProvider } from "@fixna/design-system";
@@ -8,11 +8,27 @@ import Script from "next/script";
 import { Analytics } from '@vercel/analytics/next';
 import "@fixna/design-system/tokens.css";
 import "./design-system.css";
-import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const ibmPlexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-ibm-plex-mono", display: "swap" });
-const instrumentSerif = Instrument_Serif({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"], variable: "--font-instrument-serif", display: "swap" });
+/*
+ * V2 typography: Geist Sans throughout (display -> metadata) + Geist Mono
+ * for micro-labels only. Self-hosted variable woff2 (geist-font 1.10.0,
+ * SIL OFL — see fonts/GEIST-LICENSE.txt) via next/font/local: zero runtime
+ * CDN, no extra dependency (the workspace install cannot resolve the
+ * private @fixna/auth-client package, so the font files are committed
+ * with the app instead of a node_modules dependency).
+ */
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+  display: "swap",
+});
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -74,7 +90,7 @@ const structuredData = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body>
         {/* Apply the persisted/system theme before paint to avoid a flash.
             Loaded via next/script (beforeInteractive) so it is emitted into

@@ -144,35 +144,50 @@ export function ContactForm() {
 
   return (
     <form className="contact-form" onSubmit={handleSubmit} noValidate>
-      {FIELDS.map((field) => (
-        <div className="field" key={field.id}>
-          <label htmlFor={field.id}>{field.label}</label>
-          <input
-            id={field.id}
-            name={field.id}
-            type={field.type}
-            autoComplete={field.autoComplete}
-            required={field.required}
-            aria-invalid={Boolean(state.kind === "error" && state.fieldErrors?.[field.id])}
-          />
-          {state.kind === "error" && state.fieldErrors?.[field.id] ? (
-            <p className="field-error" role="alert">
-              {state.fieldErrors[field.id]}
-            </p>
-          ) : null}
-        </div>
-      ))}
+      {FIELDS.map((field) => {
+        const error = state.kind === "error" ? state.fieldErrors?.[field.id] : undefined;
+        const errorId = `${field.id}-error`;
+        return (
+          <div className="field" key={field.id}>
+            <label htmlFor={field.id}>{field.label}</label>
+            <input
+              id={field.id}
+              name={field.id}
+              type={field.type}
+              autoComplete={field.autoComplete}
+              required={field.required}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+            />
+            {error ? (
+              <p className="field-error" id={errorId} role="alert">
+                {error}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
       <div className="field">
         <label htmlFor="requirement">Requirement</label>
         <textarea
           id="requirement"
           name="requirement"
           required
-          aria-invalid={Boolean(state.kind === "error" && state.fieldErrors?.["requirement"])}
+          aria-invalid={
+            state.kind === "error" && state.fieldErrors?.["requirement"] ? true : undefined
+          }
+          aria-describedby={
+            state.kind === "error" && state.fieldErrors?.["requirement"]
+              ? "requirement-error"
+              : "requirement-hint"
+          }
           placeholder="Tell us what you are building, modernizing, or automating."
         />
+        <p className="form-note" id="requirement-hint">
+          A few sentences is enough — context, constraints, and the outcome you want.
+        </p>
         {state.kind === "error" && state.fieldErrors?.["requirement"] ? (
-          <p className="field-error" role="alert">
+          <p className="field-error" id="requirement-error" role="alert">
             {state.fieldErrors["requirement"]}
           </p>
         ) : null}

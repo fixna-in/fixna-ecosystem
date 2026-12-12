@@ -64,6 +64,14 @@ export function ThemeProvider({
   const [resolved, setResolved] = useState<ResolvedTheme>(() =>
     initialPreference === "system" ? "light" : initialPreference,
   );
+  // True once the persisted preference has been adopted (or an explicit
+  // defaultPreference is in force). The OS-following effect below must not
+  // resolve while this is false: on mount, preference is still "system" and
+  // resolved defaults to "light", so an OS-light machine would overwrite a
+  // stored "dark" preference back to light before the adoption effect runs.
+  const [preferenceAdopted, setPreferenceAdopted] = useState(
+    () => initialPreference !== "system",
+  );
 
   // Adopt the persisted preference (or an explicit default from props) once
   // mounted. Runs before the OS-following effect below and before paint of
@@ -71,11 +79,13 @@ export function ThemeProvider({
   useEffect(() => {
     if (defaultPreference) {
       setResolved(resolveTheme(defaultPreference));
+      setPreferenceAdopted(true);
       return;
     }
     const stored = readStoredPreference();
     setPreferenceState(stored);
     setResolved(resolveTheme(stored));
+    setPreferenceAdopted(true);
   }, [defaultPreference]);
 
   // Apply the resolved theme whenever it changes.
@@ -84,15 +94,17 @@ export function ThemeProvider({
   }, [resolved]);
 
   // Follow OS preference changes only while preference === "system".
+  // Gated on preferenceAdopted so the initial resolve cannot clobber a
+  // stored explicit preference (see the adoption effect above).
   useEffect(() => {
-    if (preference !== "system") return;
+    if (!preferenceAdopted || preference !== "system") return;
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => setResolved(systemTheme());
     onChange();
     mql.addEventListener("change", onChange);
     return () => mql.removeEventListener("change", onChange);
-  }, [preference]);
+  }, [preference, preferenceAdopted]);
 
   const setPreference = useCallback((next: ThemePreference) => {
     const pref = coercePreference(next);

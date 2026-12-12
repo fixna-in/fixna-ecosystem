@@ -1,58 +1,67 @@
 import Link from "next/link";
 import { products } from "@/content/products";
 import { canonicalFor } from "@/lib/canonical";
+import { PageHero } from "@/components/page-hero";
+import { ProductCard } from "@/components/product-card";
+import { CtaBand } from "@/components/cta-band";
 
 export const metadata = {
   title: "Products",
-  description: "Explore Fixna LocalBoost, Fixna Consulting, Fixna Website Audit, Fixna Invoice Assistant, and Fixna Hospitality.",
+  description: "Explore Fixna LiveSpark, Fixna LocalBoost, Fixna Consulting, Fixna Website Audit, Fixna Invoice Assistant, and Fixna Hospitality.",
   ...canonicalFor("/products"),
 };
 
 export default function ProductsPage() {
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
-          <p className="page-kicker">Products</p>
-          <h1>Software built for specific business outcomes.</h1>
-          <p>Each Fixna product is designed as a distinct, independently deployable solution.</p>
+      <PageHero
+        kicker="Products"
+        title="Software built for specific"
+        accent="business outcomes."
+        lede="Each Fixna product is a distinct, independently deployable solution — with an honest status note, so availability and integration reality are explicit before you commit."
+        meta={["6 products", "Independent deployments", "Honest status notes"]}
+      >
+        <div className="hero-stat-card">
+          <span>Live in production</span>
+          <strong>{products.filter((p) => p.status === "LIVE").length} of {products.length} products</strong>
+          <small>Plus Fixna Consulting in early access. Every card below states its real status.</small>
         </div>
-      </section>
+      </PageHero>
 
       <section className="page-section">
         <div className="container">
           <div className="grid card-grid-3">
-            {products.map((product) => (
-              <article className="card product-card" key={product.id}>
-                <span className={`status ${product.status === "LIVE" ? "live" : product.status === "COMING SOON" ? "coming-soon" : ""}`}>{product.status}</span>
-                <h3>{product.name}</h3>
-                <p>{product.description}</p>
-                <p className="muted-text">{product.statusNote}</p>
-                <p>{product.category}</p>
-                <div className="card-list">
-                  {product.capabilities.map((capability) => <span key={capability}>{capability}</span>)}
-                </div>
-                {product.url ? (
-                  <Link className="button button-primary" href={product.url} target="_blank" rel="noreferrer">Explore {product.name}</Link>
-                ) : (
-                  <span className="button button-secondary" aria-disabled="true">Coming Soon</span>
-                )}
-              </article>
+            {products.map((product, index) => (
+              <ProductCard key={product.id} product={product} index={index} />
             ))}
           </div>
         </div>
       </section>
 
-      <section className="page-section page-section--muted">
+      <section className="page-section page-section--muted" aria-labelledby="products-why-title">
         <div className="container narrow">
-          <h2>Each product earns its place.</h2>
-          <p>
+          <p className="eyebrow">Why separate products</p>
+          <h2 id="products-why-title">Each product <em className="accent-word">earns its place</em>.</h2>
+          <p className="col-lede">
             Fixna ships focused products instead of one overloaded platform.
             Status notes make integration reality explicit before a buyer, reviewer,
-            or teammate has to discover it later.
+            or teammate has to discover it later — if a capability is simulated or
+            advisory, the card says so.
+          </p>
+          <p className="stack-after">
+            <Link className="section-link" href="/what-we-do">How the products are built →</Link>
           </p>
         </div>
       </section>
+
+      <CtaBand
+        eyebrow="Not sure where to start?"
+        title="Tell us the workflow. We’ll point you to the right product."
+        description="A short conversation beats a feature matrix. Share the problem and we will tell you honestly whether a Fixna product — or a custom build — fits."
+        secondaryHref="/what-we-do"
+        secondaryLabel="See what we do"
+        titleId="products-cta-title"
+      />
     </>
   );
 }
