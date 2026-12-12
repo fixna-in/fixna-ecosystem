@@ -50,21 +50,10 @@
   --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 
-/* WCAG 2.2 AA contrast overrides (fixna-web local; shared package unchanged).
-   Shared --muted-foreground #8d8781 on #fafaf9 ≈ 3.5:1 — fails AA for small
-   text. Darker warm grey #6f6a64 ≈ 5.2:1 on paper, 4.7:1 on muted surface.
-   Dark theme #a8a29e keeps ≥7:1 on #0c0a09. */
-:root {
-  --muted-foreground: #6f6a64;
-}
-:root[data-theme="dark"] {
-  --muted-foreground: #a8a29e;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --muted-foreground: #a8a29e;
-  }
-}
+/* WCAG 2.2 AA muted-foreground now lives in the shared tokens
+   (@fixna/design-system/tokens.css: #6f6a64 light / #a8a29e dark) — the local
+   overrides that used to live here were promoted ecosystem-wide in the
+   unified product modernisation. Do not re-declare them locally. */
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }

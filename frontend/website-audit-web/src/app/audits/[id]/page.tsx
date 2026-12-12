@@ -4,38 +4,29 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Audit, AuditCheck, fetchReportBlob, getAudit, suggestFixes } from '@/lib/website-audit-api';
-import { ThemeToggle } from '@fixna/design-system';
-import { BrandMark } from '@fixna/brand';
+import { PageHeader, LoadingState, StatusBadge, SeverityBadge, ScoreBar, Icon } from '@fixna/product-ui';
 import { API_BASE } from '@/lib/api-client';
 import { createCentralAuthClient } from '@/lib/sso';
-
-function severityBadge(severity: string) {
-  const styles: Record<string, string> = {
-    HIGH: 'bg-danger-soft text-danger',
-    MEDIUM: 'bg-warning-soft text-warning',
-    LOW: 'bg-surface-muted text-muted-foreground',
-    INFO: 'bg-info-soft text-info',
-  };
-  const cls = styles[severity] ?? styles.INFO;
-  return (
-    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>{severity}</span>
-  );
-}
 
 function CheckRow({ check }: { check: AuditCheck }) {
   const passing = check.score >= 100;
   return (
     <li className="border-b border-border py-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <span className="font-medium text-foreground">{check.checkCode}</span>
         {passing ? (
-          <span className="text-xs text-success">Pass</span>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+            <Icon name="check" size={14} /> Pass
+          </span>
         ) : (
-          severityBadge(check.severity)
+          <SeverityBadge severity={check.severity} />
         )}
       </div>
+      <div className="mt-2 max-w-md">
+        <ScoreBar score={check.score} label={check.checkCode} />
+      </div>
       {check.fixHint && (
-        <p className="text-sm text-muted-foreground mt-1">{check.fixHint}</p>
+        <p className="text-sm text-muted-foreground mt-2">{check.fixHint}</p>
       )}
     </li>
   );
@@ -115,45 +106,37 @@ export default function AuditDetail() {
   const failing = audit?.checks.filter((c) => c.score < 100) ?? [];
 
   return (
-    <main className="min-h-screen">
-      <header className="border-b border-border bg-surface">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center gap-3">
-          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold text-foreground">
-            <BrandMark width={32} height={32} />
-            <span>Fixna Website Audit</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <ThemeToggle className="theme-toggle" label="Toggle color theme" />
-            <button
-              onClick={onDownloadReport}
-              className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-lg hover:bg-primary-hover"
-            >
-              Download report
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+    <div className="space-y-6">
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <LoadingState label="Loading audit" />
         ) : !audit ? (
-          <p className="text-sm text-muted-foreground">Audit not found.</p>
+          <p className="text-sm text-muted-foreground" role="status">Audit not found.</p>
         ) : (
           <>
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-xl font-bold text-foreground">{audit.inputUrl}</h1>
-                <p className="text-sm text-muted-foreground">
-                  {audit.status} · overall score {audit.overallScore} · {new Date(audit.createdAt).toLocaleString()}
-                </p>
-              </div>
-              <button
-                onClick={onSuggestFixes}
-                className="px-4 py-2 text-sm font-medium border border-border rounded-lg text-foreground hover:bg-surface-muted"
-              >
-                Suggest fixes (AI)
-              </button>
+            <PageHeader
+              eyebrow="Audit report"
+              title={audit.inputUrl}
+              description={`${new Date(audit.createdAt).toLocaleString()} · Overall score ${audit.overallScore} of 100`}
+              action={
+                <>
+                  <StatusBadge value={audit.status} />
+                  <button
+                    onClick={onSuggestFixes}
+                    className="button button-secondary"
+                  >
+                    Suggest fixes (AI)
+                  </button>
+                  <button
+                    onClick={onDownloadReport}
+                    className="button button-primary"
+                  >
+                    <Icon name="download" size={16} /> Download report
+                  </button>
+                </>
+              }
+            />
+            <div className="max-w-md">
+              <ScoreBar score={audit.overallScore} label="Overall score" />
             </div>
 
             {audit.summary && (
@@ -185,7 +168,6 @@ export default function AuditDetail() {
             </section>
           </>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

@@ -1,13 +1,30 @@
 import type { Metadata } from 'next';
-import { Inter, IBM_Plex_Mono, Instrument_Serif } from 'next/font/google';
+import localFont from 'next/font/local';
 import Script from "next/script";
 import { ThemeProvider } from '@fixna/design-system';
 import { themeInitScript } from '@fixna/design-system/theme';
+import { AppShell } from '@/components/app-shell';
+import '@fixna/product-ui/styles.css';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const ibmPlexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ibm-plex-mono', display: 'swap' });
-const instrumentSerif = Instrument_Serif({ subsets: ['latin'], weight: ['400'], style: ['normal', 'italic'], variable: '--font-instrument-serif', display: 'swap' });
+/*
+ * Geist — the ecosystem typeface (Phase 3.1), matching the redesigned
+ * fixna-web. Self-hosted variable woff2 (SIL OFL, see fonts/GEIST-LICENSE.txt)
+ * via next/font/local: zero runtime CDN. Legacy --font-inter /
+ * --font-ibm-plex-mono variables alias to Geist in tokens.css.
+ */
+const geistSans = localFont({
+  src: './fonts/Geist-Variable.woff2',
+  variable: '--font-geist-sans',
+  weight: '100 900',
+  display: 'swap',
+});
+const geistMono = localFont({
+  src: './fonts/GeistMono-Variable.woff2',
+  variable: '--font-geist-mono',
+  weight: '100 900',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   icons: { icon: "/icon.svg", apple: "/apple-icon.svg" },
@@ -21,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
+    <html lang="en" data-product="websiteaudit" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="antialiased">
         {/* Apply the persisted/system theme before paint to avoid a flash.
             Loaded via next/script (beforeInteractive) so it is emitted into
@@ -30,7 +47,7 @@ export default function RootLayout({
         <Script id="fixna-theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider><AppShell>{children}</AppShell></ThemeProvider>
       </body>
     </html>
   );

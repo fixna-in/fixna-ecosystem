@@ -4,10 +4,9 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Audit, AuditJob, getJob, listAudits, submitJob, terminal } from '@/lib/website-audit-api';
-import { ThemeToggle } from '@fixna/design-system';
-import { BrandMark } from '@fixna/brand';
+import { PageHeader, EmptyState, LoadingState, StatusBadge } from '@fixna/product-ui';
 import { API_BASE } from '@/lib/api-client';
-import { createCentralAuthClient, globalLogout } from '@/lib/sso';
+import { createCentralAuthClient } from '@/lib/sso';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -83,34 +82,13 @@ export default function Dashboard() {
     }
   };
 
-  const signOut = async () => {
-    // Global logout: revoke the central FIXNA_SESSION server-side first so
-    // every Fixna product rejects it. Legacy module-token keys are cleared
-    // defensively for browsers upgrading from the module-auth era.
-    await globalLogout(API_BASE);
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    router.replace('/login');
-  };
-
   return (
-    <main className="min-h-screen">
-      <header className="border-b border-border bg-surface">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center gap-3">
-          <span className="inline-flex items-center gap-2 text-xl font-bold text-foreground"><BrandMark width={32} height={32} /><span>Fixna Website Audit</span></span>
-          <div className="flex items-center gap-3">
-            <ThemeToggle className="theme-toggle" label="Toggle color theme" />
-            <button
-              onClick={signOut}
-              className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-lg hover:bg-primary-hover"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+    <div className="space-y-8">
+        <PageHeader
+          eyebrow="Website intelligence"
+          title="Website audits"
+          description="Run a deterministic technical audit and review evidence-backed findings."
+        />
         <section className="bg-surface border border-border rounded-xl p-6">
           <h2 className="text-lg font-semibold text-foreground mb-2">Run an audit</h2>
           <p className="text-sm text-muted-foreground mb-4">
@@ -159,9 +137,13 @@ export default function Dashboard() {
         <section>
           <h2 className="text-lg font-semibold text-foreground mb-4">Recent audits</h2>
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <LoadingState label="Loading audits" />
           ) : audits.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No audits yet. Run your first audit above.</p>
+            <EmptyState
+              icon="search"
+              title="No audits yet"
+              description="Run your first audit above to see technical evidence and prioritised findings here."
+            />
           ) : (
             <ul className="divide-y divide-border bg-surface border border-border rounded-xl">
               {audits.map((audit) => (
@@ -173,8 +155,11 @@ export default function Dashboard() {
                     >
                       {audit.inputUrl}
                     </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {audit.status} · score {audit.overallScore} · {new Date(audit.createdAt).toLocaleString()}
+                    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+                      <StatusBadge value={audit.status} />
+                      <span>Score {audit.overallScore}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{new Date(audit.createdAt).toLocaleString()}</span>
                     </p>
                   </div>
                   <Link
@@ -188,7 +173,6 @@ export default function Dashboard() {
             </ul>
           )}
         </section>
-      </div>
-    </main>
+    </div>
   );
 }

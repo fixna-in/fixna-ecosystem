@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { BrandMark } from '@fixna/brand';
 import { useParams, useRouter } from 'next/navigation';
+import { PageHeader, LoadingState, StatusBadge, ConfidenceBadge, ErrorBanner, Icon } from '@fixna/product-ui';
 import {
   InvoiceExtraction,
   InvoiceField,
@@ -21,16 +20,9 @@ import { API_BASE } from '@/lib/api-client';
 import { createCentralAuthClient } from '@/lib/sso';
 
 function tierBadge(field: InvoiceField) {
-  const { tier, label } = confidenceTier(field.confidence);
-  const styles: Record<string, string> = {
-    HIGH: 'bg-success-soft text-success',
-    REVIEW: 'bg-warning-soft text-warning',
-    LOW: 'bg-surface-muted text-muted-foreground',
-    UNKNOWN: 'bg-surface-muted text-muted-foreground',
-  };
-  return (
-    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${styles[tier]}`}>{label}</span>
-  );
+  // Shared ConfidenceBadge mirrors the same 0.90 / 0.70 backend gate and
+  // always shows the numeric percentage alongside the tier word.
+  return <ConfidenceBadge confidence={field.confidence} />;
 }
 
 export default function DocumentDetail() {
@@ -175,26 +167,22 @@ export default function DocumentDetail() {
   };
 
   return (
-    <main className="min-h-screen">
-      <header className="border-b border-border bg-surface">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
-          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold text-foreground">
-            <BrandMark width={32} height={32} />
-            <span>Fixna Invoice Assistant</span>
-          </Link>
-          <button
-            onClick={onDownloadOriginal}
-            className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-lg"
-          >
-            Download original
-          </button>
-        </div>
-      </header>
-
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-foreground">Review document</h1>
-          <div className="flex gap-3">
+    <div className="space-y-6">
+        <PageHeader
+          eyebrow="Document review"
+          title="Review document"
+          description="Extracted values are untrusted until you review and confirm them. Low-confidence fields must be corrected before approval."
+          action={
+            <button
+              onClick={onDownloadOriginal}
+              className="button button-primary"
+            >
+              <Icon name="download" size={16} /> Download original
+            </button>
+          }
+        />
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="flex gap-3 flex-wrap">
             {!extraction && (
               <button
                 onClick={onExtract}
@@ -223,11 +211,11 @@ export default function DocumentDetail() {
           </div>
         </div>
 
-        {notice && <p className="text-sm text-success">{notice}</p>}
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {notice && <p className="text-sm text-success" role="status">{notice}</p>}
+        {error ? <ErrorBanner title="Something went wrong" message={error} /> : null}
 
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <LoadingState label="Loading document" />
         ) : !extraction ? (
           <p className="text-sm text-muted-foreground">
             No extraction yet. Click "Extract fields" to parse this document.
@@ -235,9 +223,9 @@ export default function DocumentDetail() {
         ) : (
           <div className="space-y-6">
             <section className="bg-surface border border-border rounded-xl p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-foreground">
-                  Status: {extraction.status}
+              <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+                <h2 className="text-lg font-semibold text-foreground inline-flex items-center gap-2">
+                  Status: <StatusBadge value={extraction.status} />
                 </h2>
                 <span className="text-xs text-muted-foreground">
                   native pages: {extraction.methodNativePages} · OCR pages: {extraction.methodOcrPages}
@@ -247,6 +235,7 @@ export default function DocumentDetail() {
                 Extracted values are untrusted until you review and confirm them. Low-confidence fields must
                 be corrected before approval.
               </p>
+              <div className="fx-table-scroll" tabIndex={0} role="region" aria-label="Extracted invoice fields">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-muted-foreground border-b border-border">
@@ -288,6 +277,7 @@ export default function DocumentDetail() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </section>
 
             <section className="flex gap-3">
@@ -315,7 +305,6 @@ export default function DocumentDetail() {
             </section>
           </div>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

@@ -21,8 +21,20 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-strong, h1, h2, h3 { letter-spacing: -0.02em; }
+strong, h1, h2, h3 { letter-spacing: var(--tracking-heading, -0.02em); }
 h1, h2, h3, p { margin-top: 0; }
+
+/* Product headings are Geist Sans (Phase 3.1) — tight tracking, balanced
+   wrapping. The serif token is reserved for corporate editorial accent
+   words and must not style product h1–h3. */
+h1, h2, h3 {
+  font-family: var(--font-sans);
+  letter-spacing: var(--tracking-display, -0.028em);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h3 { line-height: var(--leading-snug, 1.3); letter-spacing: -0.018em; }
+.tabular { font-variant-numeric: tabular-nums; }
 
 a { color: var(--link); text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 2px; }
@@ -74,6 +86,16 @@ button:not([class]):hover:not(:disabled) { background: var(--primary-hover); }
 .button:active { transform: translateY(1px); }
 .button:disabled,
 button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Canonical variants (used by @fixna/product-ui and product pages). */
+.button-primary { background: var(--primary); color: var(--primary-foreground); }
+.button-primary:hover { background: var(--primary-hover); }
+.button-ghost {
+  background: transparent; color: var(--foreground); border-color: var(--border);
+}
+.button-ghost:hover { background: var(--surface-muted); }
+.button-success { background: var(--success); color: #ffffff; }
+.button-success:hover { filter: brightness(0.94); }
 
 .button-secondary {
   background: var(--surface);
@@ -170,6 +192,13 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
 }
 
+/* Field-level error + hint text (pairs with aria-invalid / aria-describedby). */
+.field-error {
+  display: block; margin-top: 0.35rem;
+  color: var(--danger); font-size: var(--text-sm); font-weight: 550;
+}
+.field-hint { display: block; margin-top: 0.35rem; color: var(--muted-foreground); font-size: var(--text-sm); }
+
 /* ---- Tables ------------------------------------------------------------ */
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0.8rem 1rem; text-align: left; border-bottom: 1px solid var(--border); }
@@ -186,11 +215,16 @@ th { background: var(--surface-muted); color: var(--muted-foreground); font-weig
   font-weight: 650;
   white-space: nowrap;
 }
-.badge-neutral { background: var(--surface-muted); color: var(--muted-foreground); }
+.badge-neutral { background: var(--surface-muted); color: var(--foreground-muted); }
 .badge-positive { background: var(--success-soft); color: var(--success); }
 .badge-warning  { background: var(--warning-soft); color: var(--warning); }
 .badge-negative { background: var(--danger-soft);  color: var(--danger); }
 .badge-info     { background: var(--info-soft);    color: var(--info); }
+.badge-product  { background: var(--product-accent-soft, var(--accent-soft)); color: var(--product-accent, var(--primary)); }
+/* Status dot (colour is reinforced by text — never colour alone). */
+.badge .badge-dot, .badge-dot {
+  width: 0.45rem; height: 0.45rem; border-radius: 999px; background: currentColor; flex: 0 0 auto;
+}
 
 /* ---- Alerts / status --------------------------------------------------- */
 [role="alert"] {
@@ -233,19 +267,14 @@ th { background: var(--surface-muted); color: var(--muted-foreground); font-weig
 input[aria-invalid="true"] { border-color: var(--danger); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 
-/* ---- aiwithhassan-inspired editorial details ----------------------------- */
-h1, h2, h3 {
-  font-family: var(--font-serif);
-  letter-spacing: -0.025em;
-}
+/* ---- Editorial details (corporate site only — do not style products) ----- */
+/* Serif display headings were removed from product shells in the ecosystem
+   modernisation: h1–h3 are Geist Sans above. The corporate site keeps its
+   serif accent words via its own --serif-display token in design-system.css.
+   ::selection uses the coral accent in both themes. */
 ::selection {
   background: var(--accent);
-  color: #ffffff;
-}
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  color: var(--primary-foreground);
 }
 html { scroll-behavior: smooth; }
 section[id], article[id] { scroll-margin-top: 5.5rem; }

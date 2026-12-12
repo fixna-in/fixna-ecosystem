@@ -10,10 +10,9 @@ import {
   uploadDocument,
 } from '@/lib/invoice-api';
 import { formatBytes } from '@/lib/display';
-import { ThemeToggle } from '@fixna/design-system';
-import { BrandMark } from '@fixna/brand';
+import { PageHeader, EmptyState, LoadingState, StatusBadge, ConfirmDialog, ErrorBanner } from '@fixna/product-ui';
 import { API_BASE } from '@/lib/api-client';
-import { createCentralAuthClient, globalLogout } from '@/lib/sso';
+import { createCentralAuthClient } from '@/lib/sso';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -22,6 +21,8 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<InvoiceDocument | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const refresh = useCallback(async () => {
@@ -78,46 +79,30 @@ export default function Dashboard() {
   };
 
   const onDelete = async (doc: InvoiceDocument) => {
-    if (!window.confirm(`Delete ${doc.fileName}? This removes the file and its extracted data.`)) return;
     setError(null);
+    setDeleting(true);
     try {
       await deleteDocument(doc.documentId);
+      setPendingDelete(null);
       await refresh();
     } catch (err: unknown) {
       const res = (err as { response?: { data?: { message?: string } } }).response;
       setError(res?.data?.message || 'Delete failed');
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const signOut = async () => {
-    // Global logout: revoke the central FIXNA_SESSION server-side first so
-    // every Fixna product rejects it. Legacy module-token keys are cleared
-    // defensively for browsers upgrading from the module-auth era.
-    await globalLogout(API_BASE);
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    router.replace('/login');
-  };
-
-
   return (
-    <main className="min-h-screen">
-      <header className="border-b border-border bg-surface">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center gap-3">
-          <span className="inline-flex items-center gap-2 text-xl font-bold text-foreground"><BrandMark width={32} height={32} /><span>Fixna Invoice Assistant</span></span>
-          <div className="flex items-center gap-3">
-            <ThemeToggle className="theme-toggle" label="Toggle color theme" />
-            <button
-              onClick={signOut}
-              className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-lg hover:bg-primary-hover"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+    <div className="space-y-8">
+        <PageHeader
+          eyebrow="Document intelligence"
+          title="Invoice documents"
+          description="Upload a PDF, extract structured fields, review confidence, then approve or export."
+        />
+        {error ? (
+          <ErrorBanner title="Could not complete the action" message={error} />
+        ) : null}
         <section className="bg-surface border border-border rounded-xl p-6">
           <h2 className="text-lg font-semibold text-foreground mb-1">Upload a document</h2>
           <p className="text-sm text-muted-foreground mb-4">
@@ -131,17 +116,20 @@ export default function Dashboard() {
             disabled={uploading}
             className="block w-full text-sm text-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-medium file:bg-primary file:text-primary-foreground disabled:opacity-50"
           />
-          {uploading && <p className="mt-3 text-sm text-muted-foreground">Uploading…</p>}
-          {notice && <p className="mt-3 text-sm text-success">{notice}</p>}
-          {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+          {uploading && <p className="mt-3 text-sm text-muted-foreground" role="status" aria-busy="true">Uploading…</p>}
+          {notice && <p className="mt-3 text-sm text-success" role="status">{notice}</p>}
         </section>
 
         <section>
           <h2 className="text-lg font-semibold text-foreground mb-4">Documents</h2>
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <LoadingState label="Loading documents" />
           ) : documents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No documents yet. Upload a PDF to get started.</p>
+            <EmptyState
+              icon="receipt"
+              title="No documents yet"
+              description="Upload a PDF above to extract reviewable invoice fields."
+            />
           ) : (
             <ul className="divide-y divide-border bg-surface border border-border rounded-xl">
               {documents.map((doc) => (
@@ -153,8 +141,9 @@ export default function Dashboard() {
                     >
                       {doc.fileName}
                     </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {formatBytes(doc.sizeBytes)} · {doc.status}
+                    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+                      <span>{formatBytes(doc.sizeBytes)}</span>
+                      <StatusBadge value={doc.status} />
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
@@ -165,7 +154,7 @@ export default function Dashboard() {
                       Review
                     </Link>
                     <button
-                      onClick={() => onDelete(doc)}
+                      onClick={() => setPendingDelete(doc)}
                       className="text-sm text-danger hover:underline"
                     >
                       Delete
@@ -176,7 +165,18 @@ export default function Dashboard() {
             </ul>
           )}
         </section>
-      </div>
-    </main>
+
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          onClose={() => setPendingDelete(null)}
+          onConfirm={() => {
+            if (pendingDelete) void onDelete(pendingDelete);
+          }}
+          title="Delete this document?"
+          description={pendingDelete ? `Delete ${pendingDelete.fileName}? This removes the file and its extracted data. This cannot be undone.` : undefined}
+          confirmLabel="Delete document"
+          busy={deleting}
+        />
+    </div>
   );
 }

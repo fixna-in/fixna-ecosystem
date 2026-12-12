@@ -42,52 +42,19 @@ a:hover { text-decoration-thickness: 2px; }
 .brand-wordmark { font-size: 0.92rem; letter-spacing: -0.04em; }
 .brand-wordmark span { color: var(--primary); }
 
-.sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  padding: 1.5rem 1.25rem;
-  background: var(--sidebar-background);
-  border-right: 1px solid var(--border);
-  backdrop-filter: blur(18px);
+/* Workspace chrome is owned by the shared ProductShell (@fixna/product-ui
+   styles.css): collapsible sidebar, mobile drawer, sticky header, account
+   menu. The rules below only style LocalBoost public pages + workspace
+   content (.lb-workspace / .page-content scopes). */
+.lb-workspace { max-width: 1200px; margin: 0 auto; }
+.lb-control-note {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; align-items: baseline;
+  margin: 0 0 1.5rem; padding: 0.8rem 1rem;
+  background: var(--product-accent-soft, var(--accent-soft));
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  color: var(--foreground-muted); font-size: var(--text-sm);
 }
-.workspace-label {
-  margin: 0;
-  padding: 0.55rem 0.75rem;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--primary-bright);
-  border-radius: 12px;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.sidebar nav { display: grid; gap: 0.35rem; }
-.sidebar nav a {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 42px;
-  padding: 0.55rem 0.75rem;
-  border-radius: 10px;
-  color: var(--muted-foreground);
-  font-size: 0.92rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
-}
-.sidebar nav a span { color: var(--primary-bright); font-size: 1.1rem; width: 22px; }
-.sidebar nav a.active,
-.sidebar nav a[aria-current="page"],
-.sidebar nav a:hover { background: var(--surface-soft); color: var(--primary); }
-.sidebar nav a:hover { transform: translateX(2px); }
-
-.workspace-shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
+.lb-control-note .eyebrow { margin: 0; }
 
 .site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
 
@@ -119,31 +86,6 @@ a:hover { text-decoration-thickness: 2px; }
 
 .eyebrow { margin: 0 0 1rem; color: var(--primary); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; }
 .muted { color: var(--muted-foreground); }
-
-.nav-label { font-size: 0.6rem; letter-spacing: 0.12em; color: var(--muted-foreground); margin: 0.4rem 0.7rem 0; }
-.sidebar-note { margin-top: auto; padding: 1.2rem 0.7rem; }
-.sidebar-note .eyebrow { font-size: 0.55rem; }
-.sidebar-note p { font-size: 0.9rem; font-weight: 550; }
-.sidebar-note small { color: var(--muted-foreground); font-size: 0.72rem; }
-.workspace-label,
-.sidebar-account { display: flex; gap: 0.65rem; align-items: center; padding: 0.9rem 0.5rem; }
-.sidebar-account { border-top: 1px solid var(--border); }
-.workspace-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  background: var(--surface-soft);
-  color: var(--primary);
-  font-size: 0.7rem;
-  font-weight: 700;
-  border-radius: 9px;
-}
-.workspace-label strong,
-.sidebar-account strong { font-size: 0.8rem; }
-.workspace-label small,
-.sidebar-account small { display: block; font-size: 0.62rem; color: var(--muted-foreground); }
 
 .primary-nav {
   max-width: 1200px;
