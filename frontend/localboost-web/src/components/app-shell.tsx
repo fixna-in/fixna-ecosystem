@@ -7,15 +7,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { Brand } from "./ui";
-import { BrandMarkIcon } from "@/brand/brand-mark-icon";
 import { ThemeToggle } from "@fixna/design-system";
+import { ProductShell, Icon, type ShellNavItem } from "@fixna/product-ui";
 import { toApiError } from "@/lib/api-client";
 
-const navigation = [
-  { href: "/dashboard", label: "Overview", icon: "◫" },
-  { href: "/businesses", label: "Businesses", icon: "▦" },
-  { href: "/campaigns", label: "Campaigns", icon: "◎" },
-  { href: "/leads", label: "Leads", icon: "♧" },
+const navigation: ShellNavItem[] = [
+  { href: "/dashboard", label: "Overview", icon: <Icon name="grid" />, group: "Workspace" },
+  { href: "/businesses", label: "Businesses", icon: <Icon name="building" />, group: "Workspace" },
+  { href: "/campaigns", label: "Campaigns", icon: <Icon name="target" />, group: "Workspace" },
+  { href: "/leads", label: "Leads", icon: <Icon name="users" />, group: "Workspace" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -26,7 +26,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const publicPage = ["/", "/login", "/register"].includes(pathname);
-  const current = navigation.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
 
   if (publicPage) return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
@@ -35,27 +34,48 @@ export function AppShell({ children }: { children: ReactNode }) {
     <footer className="public-footer"><span>© {new Date().getFullYear()} Fixna · LocalBoost</span><span>Built for local ambition.</span></footer>
   </>;
 
-  return <div className="workspace-shell">
-    <a className="skip-link" href="#main-content">Skip to content</a>
-    <aside className="sidebar">
-      <Brand />
-      <div className="workspace-label"><span aria-hidden="true"><BrandMarkIcon width={34} height={34} /></span><div><strong>LocalBoost</strong><small>Your business workspace</small></div></div>
-      <p className="nav-label">WORKSPACE</p>
-      <nav aria-label="Primary">{navigation.map(({ href, label, icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
-        return <Link key={href} href={href} aria-current={active ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>;
-      })}</nav>
-      <div className="sidebar-note"><span className="eyebrow">YOU’RE IN CONTROL</span><p>AI recommends.<br />You make the decisions.</p><small>Review and approve every campaign before launch.</small></div>
-      <div className="sidebar-account"><span aria-hidden="true"><BrandMarkIcon width={34} height={34} /></span><div><strong>{session ? "Your account" : "Welcome to Fixna"}</strong><small>{session ? session.email : initialized ? "Sign in to get started" : "Restoring session…"}</small></div></div>
-      {session ? <button disabled={busy} onClick={async () => {
-        setBusy(true); setError(null);
-        try { await logout(); await queryClient.cancelQueries(); queryClient.clear(); router.push("/login"); }
-        catch (err) { setError(toApiError(err).message); }
-        finally { setBusy(false); }
-      }}>{busy ? "Signing out…" : "Sign out"}</button> : <Link className="button button-secondary" href="/login">Sign in</Link>}
-      <ThemeToggle className="theme-toggle" label="Toggle color theme" />
-      {error ? <p role="alert">{error}</p> : null}
-    </aside>
-    <div className="workspace-body"><header className="workspace-topbar"><div><span className="muted">Workspace</span><span className="breadcrumb-divider">/</span><strong>{current?.label ?? "Overview"}</strong></div><Link className="button button-small" href="/campaigns/new">+ Create campaign</Link></header><main id="main-content" tabIndex={-1} className="page-content">{children}</main><footer className="workspace-footer">FIXNA TECH <span>Enterprise Architecture • Kafka • Spring Boot • GenAI</span></footer></div>
-  </div>;
+  const displayName = session
+    ? [session.firstName, session.lastName].filter(Boolean).join(" ").trim() || session.email
+    : null;
+
+  return (
+    <ProductShell
+      productName="LocalBoost"
+      productSub="Your business workspace"
+      nav={navigation}
+      user={session ? { name: displayName, email: session.email } : null}
+      showSignIn={!session && initialized}
+      signInHref="/login"
+      loggingOut={busy}
+      headerExtra={
+        <Link className="button button-primary button-small" href="/campaigns/new" aria-label="Create campaign">
+          <Icon name="plus" size={16} /> <span className="fx-header-cta-label">Create campaign</span>
+        </Link>
+      }
+      onLogout={async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          await logout();
+          await queryClient.cancelQueries();
+          queryClient.clear();
+          router.push("/login");
+        } catch (err) {
+          setError(toApiError(err).message);
+          throw err;
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <div className="lb-workspace">
+        <p className="lb-control-note">
+          <span className="eyebrow">You’re in control</span>
+          <span>AI recommends. You make the decisions — review and approve every campaign before launch.</span>
+        </p>
+        {error ? <p role="alert">{error}</p> : null}
+        {children}
+      </div>
+    </ProductShell>
+  );
 }

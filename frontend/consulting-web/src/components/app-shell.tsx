@@ -8,16 +8,17 @@ import { toApiError } from "@/lib/api-client";
 import { useState } from "react";
 import { BrandMarkIcon } from "@/brand/brand-mark-icon";
 import { ThemeToggle } from "@fixna/design-system";
+import { ProductShell, Icon, type ShellNavItem } from "@fixna/product-ui";
 
-const navigation = [
-  { href: "/clients", label: "Clients" },
-  { href: "/projects", label: "Projects" },
-  { href: "/meetings", label: "Meetings" },
-  { href: "/proposals", label: "Proposals" },
-  { href: "/invoices", label: "Invoices" },
-  { href: "/website", label: "Website" },
-  { href: "/website-audits", label: "Website audits" },
-  { href: "/ai", label: "AI Assistant" },
+const navigation: ShellNavItem[] = [
+  { href: "/clients", label: "Clients", icon: <Icon name="users" />, group: "Workspace" },
+  { href: "/projects", label: "Projects", icon: <Icon name="building" />, group: "Workspace" },
+  { href: "/meetings", label: "Meetings", icon: <Icon name="calendar" />, group: "Workspace" },
+  { href: "/proposals", label: "Proposals", icon: <Icon name="file" />, group: "Workspace" },
+  { href: "/invoices", label: "Invoices", icon: <Icon name="receipt" />, group: "Workspace" },
+  { href: "/website", label: "Website", icon: <Icon name="globe" />, group: "Manage" },
+  { href: "/website-audits", label: "Website audits", icon: <Icon name="search" />, group: "Manage" },
+  { href: "/ai", label: "AI Assistant", icon: <Icon name="spark" />, group: "Manage" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -54,54 +55,39 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const displayName = session
+    ? [session.firstName, session.lastName].filter(Boolean).join(" ").trim() || session.email
+    : null;
+
   return (
-    <div className="shell">
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside className="sidebar">
-        <Link className="brand" href="/" aria-label="FIXNA TECH home">
-          <BrandMarkIcon width={38} height={38} />
-          <span className="brand-wordmark">FIXNA<span>TECH</span></span>
-        </Link>
-        <p className="workspace-label">Consultant workspace</p>
-        <nav aria-label="Primary navigation">
-          {navigation.map(({ href, label }) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`);
-            return (
-              <Link key={href} href={href} className={active ? "active" : undefined}>
-                <span aria-hidden="true">•</span>
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="sidebar-footer">
-          {session ? (
-            <button
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError(null);
-                try {
-                  await logout();
-                  router.push("/login");
-                } catch (err) {
-                  setError(toApiError(err).message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {busy ? "Signing out…" : "Sign out"}
-            </button>
-          ) : (
-            <Link href="/login" className="sidebar-login button button-secondary">Sign in</Link>
-          )}
-          {!session && initialized ? <p className="muted">Sign in to manage clients.</p> : null}
-          <ThemeToggle className="theme-toggle" label="Toggle color theme" />
-          {error ? <p className="sidebar-error" role="alert">{error}</p> : null}
-        </div>
-      </aside>
-      <main id="main-content" tabIndex={-1} className="main">{children}</main>
-    </div>
+    <ProductShell
+      productName="Consulting"
+      productSub="Consultant workspace"
+      nav={navigation}
+      user={session ? { name: displayName, email: session.email } : null}
+      showSignIn={!session}
+      signInHref="/login"
+      loggingOut={busy}
+      onLogout={async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          await logout();
+          router.push("/login");
+        } catch (err) {
+          setError(toApiError(err).message);
+          throw err;
+        } finally {
+          setBusy(false);
+        }
+      }}
+      contentClassName="consulting-content"
+    >
+      <div className="consulting-workspace">
+        {!session && initialized ? <p className="muted">Sign in to manage clients.</p> : null}
+        {error ? <p className="sidebar-error" role="alert">{error}</p> : null}
+        {children}
+      </div>
+    </ProductShell>
   );
 }

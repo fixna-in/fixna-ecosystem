@@ -1,0 +1,626 @@
+[
+  {
+    "app": "fixna",
+    "theme": "light",
+    "viewport": "desktop",
+    "url": "http://localhost:3002/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3002/",
+      "title": "Engineering the next generation of intelligent digital products",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "light",
+      "dataProduct": null,
+      "fontFamily": "geistSans, \"geistSans Fallback\", \"Geist Sans\", ui-sans-serif, system-ui, sans-se",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Engineering the next generation of intelligent digital products."
+    },
+    "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/fixna-desktop-light.png"
+  },
+  {
+    "app": "fixna",
+    "theme": "light",
+    "viewport": "mobile",
+    "url": "http://localhost:3002/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3002/",
+      "title": "Engineering the next generation of intelligent digital products",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "light",
+      "dataProduct": null,
+      "fontFamily": "geistSans, \"geistSans Fallback\", \"Geist Sans\", ui-sans-serif, system-ui, sans-se",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Engineering the next generation of intelligent digital products."
+    },
+    "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/fixna-mobile-light.png"
+  },
+  {
+    "app": "fixna",
+    "theme": "dark",
+    "viewport": "desktop",
+    "url": "http://localhost:3002/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3002/",
+      "title": "Engineering the next generation of intelligent digital products",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "dark",
+      "dataProduct": null,
+      "fontFamily": "geistSans, \"geistSans Fallback\", \"Geist Sans\", ui-sans-serif, system-ui, sans-se",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Engineering the next generation of intelligent digital products."
+    },
+    "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/fixna-desktop-dark.png"
+  },
+  {
+    "app": "fixna",
+    "theme": "dark",
+    "viewport": "mobile",
+    "url": "http://localhost:3002/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3002/",
+      "title": "Engineering the next generation of intelligent digital products",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "dark",
+      "dataProduct": null,
+      "fontFamily": "geistSans, \"geistSans Fallback\", \"Geist Sans\", ui-sans-serif, system-ui, sans-se",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Engineering the next generation of intelligent digital products."
+    },
+    "errors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/fixna-mobile-dark.png"
+  },
+  {
+    "app": "localboost",
+    "theme": "light",
+    "viewport": "desktop",
+    "url": "http://localhost:3000/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3000/dashboard",
+      "title": "FIXNA TECH LocalBoost",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "light",
+      "dataProduct": "localboost",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Dashboard"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/localboost-desktop-light.png"
+  },
+  {
+    "app": "localboost",
+    "theme": "light",
+    "viewport": "mobile",
+    "url": "http://localhost:3000/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3000/dashboard",
+      "title": "FIXNA TECH LocalBoost",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "light",
+      "dataProduct": "localboost",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Dashboard"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/localboost-mobile-light.png"
+  },
+  {
+    "app": "localboost",
+    "theme": "dark",
+    "viewport": "desktop",
+    "url": "http://localhost:3000/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3000/dashboard",
+      "title": "FIXNA TECH LocalBoost",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "dark",
+      "dataProduct": "localboost",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Dashboard"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/localboost-desktop-dark.png"
+  },
+  {
+    "app": "localboost",
+    "theme": "dark",
+    "viewport": "mobile",
+    "url": "http://localhost:3000/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3000/dashboard",
+      "title": "FIXNA TECH LocalBoost",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "dark",
+      "dataProduct": "localboost",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Dashboard"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+      "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/localboost-mobile-dark.png"
+  },
+  {
+    "app": "consulting",
+    "theme": "light",
+    "viewport": "desktop",
+    "url": "http://localhost:3001/clients",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3001/clients",
+      "title": "FIXNA TECH Consulting",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "light",
+      "dataProduct": "consulting",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Clients"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/consulting-desktop-light.png"
+  },
+  {
+    "app": "consulting",
+    "theme": "light",
+    "viewport": "mobile",
+    "url": "http://localhost:3001/clients",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3001/clients",
+      "title": "FIXNA TECH Consulting",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "light",
+      "dataProduct": "consulting",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Clients"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/consulting-mobile-light.png"
+  },
+  {
+    "app": "consulting",
+    "theme": "dark",
+    "viewport": "desktop",
+    "url": "http://localhost:3001/clients",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3001/clients",
+      "title": "FIXNA TECH Consulting",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "dark",
+      "dataProduct": "consulting",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Clients"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/consulting-desktop-dark.png"
+  },
+  {
+    "app": "consulting",
+    "theme": "dark",
+    "viewport": "mobile",
+    "url": "http://localhost:3001/clients",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3001/clients",
+      "title": "FIXNA TECH Consulting",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "dark",
+      "dataProduct": "consulting",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": true,
+      "hasSidebar": true,
+      "h1": "Clients"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/consulting-mobile-dark.png"
+  },
+  {
+    "app": "website-audit",
+    "theme": "light",
+    "viewport": "desktop",
+    "url": "http://localhost:3003/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3003/login",
+      "title": "Fixna Website Audit",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "light",
+      "dataProduct": "websiteaudit",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/website-audit-desktop-light.png"
+  },
+  {
+    "app": "website-audit",
+    "theme": "light",
+    "viewport": "mobile",
+    "url": "http://localhost:3003/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3003/login",
+      "title": "Fixna Website Audit",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "light",
+      "dataProduct": "websiteaudit",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/website-audit-mobile-light.png"
+  },
+  {
+    "app": "website-audit",
+    "theme": "dark",
+    "viewport": "desktop",
+    "url": "http://localhost:3003/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3003/login",
+      "title": "Fixna Website Audit",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "dark",
+      "dataProduct": "websiteaudit",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/website-audit-desktop-dark.png"
+  },
+  {
+    "app": "website-audit",
+    "theme": "dark",
+    "viewport": "mobile",
+    "url": "http://localhost:3003/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3003/login",
+      "title": "Fixna Website Audit",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "dark",
+      "dataProduct": "websiteaudit",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/website-audit-mobile-dark.png"
+  },
+  {
+    "app": "invoice-assistant",
+    "theme": "light",
+    "viewport": "desktop",
+    "url": "http://localhost:3004/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3004/login",
+      "title": "Fixna Invoice Assistant",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "light",
+      "dataProduct": "invoiceassistant",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/invoice-assistant-desktop-light.png"
+  },
+  {
+    "app": "invoice-assistant",
+    "theme": "light",
+    "viewport": "mobile",
+    "url": "http://localhost:3004/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3004/login",
+      "title": "Fixna Invoice Assistant",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "light",
+      "dataProduct": "invoiceassistant",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/invoice-assistant-mobile-light.png"
+  },
+  {
+    "app": "invoice-assistant",
+    "theme": "dark",
+    "viewport": "desktop",
+    "url": "http://localhost:3004/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3004/login",
+      "title": "Fixna Invoice Assistant",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "dark",
+      "dataProduct": "invoiceassistant",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/invoice-assistant-desktop-dark.png"
+  },
+  {
+    "app": "invoice-assistant",
+    "theme": "dark",
+    "viewport": "mobile",
+    "url": "http://localhost:3004/",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3004/login",
+      "title": "Fixna Invoice Assistant",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "dark",
+      "dataProduct": "invoiceassistant",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": ""
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/invoice-assistant-mobile-dark.png"
+  },
+  {
+    "app": "hospitality",
+    "theme": "light",
+    "viewport": "desktop",
+    "url": "http://localhost:3005/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3005/login",
+      "title": "Fixna Hospitality",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "light",
+      "dataProduct": "hospitality",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Welcome back"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/hospitality-desktop-light.png"
+  },
+  {
+    "app": "hospitality",
+    "theme": "light",
+    "viewport": "mobile",
+    "url": "http://localhost:3005/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3005/login",
+      "title": "Fixna Hospitality",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "light",
+      "dataProduct": "hospitality",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Welcome back"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/hospitality-mobile-light.png"
+  },
+  {
+    "app": "hospitality",
+    "theme": "dark",
+    "viewport": "desktop",
+    "url": "http://localhost:3005/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3005/login",
+      "title": "Fixna Hospitality",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "dataTheme": "dark",
+      "dataProduct": "hospitality",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Welcome back"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/hospitality-desktop-dark.png"
+  },
+  {
+    "app": "hospitality",
+    "theme": "dark",
+    "viewport": "mobile",
+    "url": "http://localhost:3005/dashboard",
+    "status": 200,
+    "metrics": {
+      "finalUrl": "http://localhost:3005/login",
+      "title": "Fixna Hospitality",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "dataTheme": "dark",
+      "dataProduct": "hospitality",
+      "fontFamily": "geistSans, \"geistSans Fallback\", ui-sans-serif, system-ui, sans-serif",
+      "hasFxShell": false,
+      "hasSidebar": false,
+      "h1": "Welcome back"
+    },
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ],
+    "shot": "C:/Users/Dell/AppData/Local/Temp/fixna-qa/hospitality-mobile-dark.png"
+  }
+]

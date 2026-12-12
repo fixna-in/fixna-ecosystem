@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, IBM_Plex_Mono, Instrument_Serif } from "next/font/google";
+import localFont from "next/font/local";
 import { AppShell } from "@/components/app-shell";
 import { ThemeProvider } from "@fixna/design-system";
 import { themeInitScript } from "@fixna/design-system/theme";
 import "@fixna/design-system/tokens.css";
 import "@fixna/design-system/base.css";
+import "@fixna/product-ui/styles.css";
 import "./globals.css";
 import "./product.css";
 import "./workspace.css";
@@ -12,9 +13,26 @@ import "./responsive.css";
 import Script from "next/script";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const ibmPlexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-ibm-plex-mono", display: "swap" });
-const instrumentSerif = Instrument_Serif({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"], variable: "--font-instrument-serif", display: "swap" });
+/*
+ * Geist — the ecosystem typeface (Phase 3.1), matching the redesigned
+ * fixna-web. Self-hosted variable woff2 (SIL OFL, see fonts/GEIST-LICENSE.txt)
+ * via next/font/local: zero runtime CDN. The legacy --font-inter /
+ * --font-ibm-plex-mono variables are aliased to Geist so any older token
+ * references keep resolving; --font-instrument-serif is intentionally NOT
+ * loaded — product headings are sans.
+ */
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+  display: "swap",
+});
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "FIXNA TECH LocalBoost",
@@ -28,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0066ff",
+  themeColor: "#b64d2e",
 };
 
 export default function RootLayout({
@@ -37,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
+    <html lang="en" data-product="localboost" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body>
         {/* Apply the persisted/system theme before paint to avoid a flash.
             Loaded via next/script (beforeInteractive) so it is emitted into

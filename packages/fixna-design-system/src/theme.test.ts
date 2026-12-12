@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+﻿import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
   THEME_STORAGE_KEY,
   coercePreference,
@@ -114,8 +114,8 @@ describe("themeInitScript", () => {
 
   it("is safe to inline (no closing script tag, no line separators)", () => {
     expect(themeInitScript.toLowerCase()).not.toContain("</script");
-    expect(themeInitScript).not.toContain("");
-    expect(themeInitScript).not.toContain("");
+    expect(themeInitScript).not.toContain(String.fromCharCode(0x2028));
+    expect(themeInitScript).not.toContain(String.fromCharCode(0x2029));
   });
 });
 

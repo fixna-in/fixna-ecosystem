@@ -52,63 +52,15 @@ a:hover { text-decoration-thickness: 2px; }
   letter-spacing: -0.04em;
 }
 
-.shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
-.sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  padding: 1.5rem 1.25rem;
-  background: var(--sidebar-background);
-  border-right: 1px solid var(--border);
-  backdrop-filter: blur(18px);
-}
-.workspace-label {
-  margin: 0;
-  padding: 0.55rem 0.75rem;
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--primary-bright);
-  border-radius: 12px;
-  color: var(--muted-foreground);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.sidebar nav { display: grid; gap: 0.35rem; }
-.sidebar nav a {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 42px;
-  padding: 0.55rem 0.75rem;
-  border-radius: 10px;
-  color: var(--muted-foreground);
-  font-size: 0.92rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
-}
-.sidebar nav a span { color: var(--primary-bright); font-size: 1.1rem; width: 22px; }
-.sidebar nav a.active,
-.sidebar nav a[aria-current="page"],
-.sidebar nav a:hover { background: var(--surface-soft); color: var(--primary); }
-.sidebar nav a:hover { transform: translateX(2px); }
-.sidebar-footer { margin-top: auto; padding-top: 1.5rem; border-top: 1px solid var(--border); }
-.sidebar-login, .sidebar-footer button { width: 100%; }
-/* Theme toggle: dimensions + hover come from @fixna/design-system (base.css).
-   Only product layout overrides are declared here. */
-.sidebar-footer .theme-toggle { width: 100%; }
+/* Workspace chrome is owned by the shared ProductShell (@fixna/product-ui
+   styles.css): collapsible sidebar, mobile drawer, sticky header, account
+   menu. The rules below only scope Consulting page content inside it. */
+.consulting-content { max-width: 1080px; }
+.consulting-workspace > section { max-width: 1000px; }
+.consulting-workspace h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.1; }
+.consulting-workspace h2 { font-size: clamp(1.25rem, 2.5vw, 1.7rem); }
 .public-header .theme-toggle { align-self: center; }
-.sidebar-footer .muted { margin: 0.8rem 0 0; }
-.sidebar-error { margin: 0.8rem 0 0; padding: 0.7rem 0.8rem; border-radius: 8px; background: var(--danger-soft); color: var(--danger); }
-.main { min-width: 0; padding: clamp(1.5rem, 4vw, 3rem); }
-.main > section { max-width: 1000px; }
-.main h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.04; }
-.main h2 { font-size: clamp(1.35rem, 3vw, 1.95rem); }
+.sidebar-error { margin: 0.8rem 0; padding: 0.7rem 0.8rem; border-radius: 8px; background: var(--danger-soft); color: var(--danger); }
 
 .public-header,
 .public-footer {
@@ -352,18 +304,11 @@ pre { overflow-x: auto; padding: 1rem; background: var(--surface-soft); border-r
 .skip-link:focus { top: 0.5rem; }
 
 @media (max-width: 840px) {
-  .shell { grid-template-columns: 220px minmax(0, 1fr); }
   .workspace-grid { grid-template-columns: 1fr; }
   .workspace-grid > a:nth-child(odd) { border-right: 0; }
   .workspace-grid > a:nth-last-child(2) { border-bottom: 1px solid var(--border); }
 }
 @media (max-width: 700px) {
-  .sidebar { position: static; height: auto; padding: 1.1rem; }
-  .shell { grid-template-columns: 1fr; }
-  .sidebar nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sidebar nav a { justify-content: center; }
-  .sidebar nav a span { display: none; }
-  .main { padding: 1.25rem; }
   .public-header { align-items: flex-start; padding: 0.9rem 1rem; }
   .public-header nav { flex-wrap: wrap; justify-content: flex-end; }
   .public-header nav a { padding: 0.45rem 0.6rem; }

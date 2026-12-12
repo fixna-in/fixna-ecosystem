@@ -7,7 +7,10 @@
     ".": "./src/index.ts",
     "./nav": "./src/product-nav.ts",
     "./context": "./src/access-context.tsx",
-    "./components": "./src/components.tsx"
+    "./components": "./src/components.tsx",
+    "./shell": "./src/shell.tsx",
+    "./primitives": "./src/primitives.tsx",
+    "./styles.css": "./src/styles.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

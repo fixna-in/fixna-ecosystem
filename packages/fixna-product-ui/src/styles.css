@@ -1,0 +1,206 @@
+/* =============================================================================
+ * Fixna Product UI — shared shell + primitives (Phase 3.4 / 6 / 8)
+ * Token-driven only (var(--…)); light/dark via @fixna/design-system.
+ * Import once per app:  import "@fixna/product-ui/styles.css";
+ * Prefix `fx-` avoids collisions with app-local stylesheets.
+ * ========================================================================== */
+
+/* ---- Shell --------------------------------------------------------------- */
+.fx-shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns var(--duration-med, 240ms) var(--ease-out, ease); }
+.fx-shell--collapsed { grid-template-columns: 76px minmax(0, 1fr); }
+.fx-sidebar {
+  position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 1rem;
+  padding: 1.1rem 0.9rem; border-right: 1px solid var(--border); background: var(--sidebar-background, var(--surface));
+  overflow-y: auto; overflow-x: hidden;
+}
+.fx-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 40px; }
+.fx-brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--foreground); font-weight: 700; text-decoration: none; min-width: 0; }
+.fx-brand-wordmark { font-size: 0.92rem; letter-spacing: 0.02em; white-space: nowrap; }
+.fx-brand-sub { display: block; font-size: var(--text-xs); font-weight: 600; color: var(--muted-foreground); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-shell--collapsed .fx-brand-wordmark, .fx-shell--collapsed .fx-nav-label,
+.fx-shell--collapsed .fx-user-text, .fx-shell--collapsed .fx-nav-group-label { display: none; }
+.fx-icon-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
+  color: var(--foreground); cursor: pointer;
+  transition: background var(--duration-fast, 160ms) ease, border-color var(--duration-fast, 160ms) ease;
+}
+.fx-icon-btn:hover { background: var(--surface-muted); border-color: var(--primary); }
+.fx-user-card {
+  display: flex; align-items: center; gap: 0.7rem; min-width: 0; padding: 0.65rem 0.7rem;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-muted);
+}
+.fx-user-text { display: grid; min-width: 0; }
+.fx-user-text strong { color: var(--foreground); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-user-text small { color: var(--muted-foreground); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-avatar {
+  display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.5rem; height: 2.5rem;
+  border-radius: 999px; background: var(--primary); color: var(--primary-foreground);
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em;
+}
+.fx-avatar--sm { width: 2rem; height: 2rem; font-size: 0.68rem; }
+.fx-avatar--lg { width: 3.5rem; height: 3.5rem; font-size: 1rem; }
+.fx-nav-group-label {
+  margin: 0.6rem 0.75rem 0.25rem; color: var(--muted-foreground);
+  font-family: var(--font-mono); font-size: var(--text-micro); font-weight: 600;
+  letter-spacing: var(--tracking-micro, 0.13em); text-transform: uppercase;
+}
+.fx-nav-list { display: grid; gap: 0.3rem; padding: 0; margin: 0; list-style: none; }
+.fx-nav-link {
+  display: flex; align-items: center; gap: 0.7rem; min-height: 44px; width: 100%;
+  padding: 0.6rem 0.75rem; border: 0; border-radius: var(--radius-md); background: transparent;
+  color: var(--muted-foreground); font: inherit; font-size: 0.925rem; font-weight: 550;
+  text-decoration: none; cursor: pointer; text-align: left;
+  transition: background var(--duration-fast, 160ms) ease, color var(--duration-fast, 160ms) ease;
+}
+.fx-nav-link:hover { background: var(--surface-muted); color: var(--foreground); }
+.fx-nav-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--product-accent, var(--primary)) 10%, var(--surface));
+  color: var(--product-accent, var(--primary)); font-weight: 650;
+  box-shadow: inset 3px 0 0 var(--product-accent, var(--primary));
+}
+.fx-nav-link svg { flex: 0 0 auto; }
+.fx-nav-label { white-space: nowrap; }
+.fx-nav-link:disabled { opacity: 0.55; cursor: wait; }
+.fx-main { min-width: 0; display: flex; flex-direction: column; }
+.fx-header {
+  position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 0.75rem;
+  min-height: 64px; padding: 0.6rem 1.5rem; border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--header-background, var(--surface)) 88%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.fx-header-title { font-weight: 620; letter-spacing: -0.01em; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-header-sub { color: var(--muted-foreground); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-header-actions { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; flex: 0 0 auto; }
+.fx-content { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 2rem 2.5rem 3rem; }
+.fx-content--narrow { max-width: 1020px; }
+.fx-mobile-toggle { display: none; }
+.fx-drawer-overlay { position: fixed; inset: 0; z-index: 60; background: var(--overlay-background); }
+.fx-drawer { display: none; }
+.fx-account { position: relative; }
+.fx-account-toggle {
+  display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+  border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--foreground);
+  font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+  transition: background var(--duration-fast, 160ms) ease, border-color var(--duration-fast, 160ms) ease;
+}
+.fx-account-toggle:hover { background: var(--surface-muted); border-color: var(--border); }
+.fx-account-menu {
+  position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 70; min-width: 16rem; padding: 0.5rem;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-lg);
+}
+.fx-account-menu a, .fx-account-menu button {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 40px; padding: 0.5rem 0.7rem;
+  border: 0; border-radius: var(--radius-md); background: transparent; color: var(--foreground);
+  font: inherit; font-size: 0.92rem; font-weight: 550; text-decoration: none; cursor: pointer; text-align: left;
+}
+.fx-account-menu a:hover, .fx-account-menu button:hover { background: var(--surface-muted); }
+.fx-account-menu-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem; border-bottom: 1px solid var(--border); margin-bottom: 0.4rem; }
+.fx-account-menu-head strong { display: block; font-size: 0.9rem; }
+.fx-account-menu-head small { display: block; color: var(--muted-foreground); font-size: 0.78rem; }
+
+/* ---- Page chrome --------------------------------------------------------- */
+.fx-page-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem; }
+.fx-page-head h1 { font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-weight: 650; margin: 0 0 0.4rem; }
+.fx-page-sub { color: var(--muted-foreground); max-width: 62ch; margin: 0; }
+.fx-eyebrow {
+  display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.7rem; color: var(--product-accent, var(--primary));
+  font-family: var(--font-mono); font-size: var(--text-micro); font-weight: 600;
+  letter-spacing: var(--tracking-micro, 0.13em); text-transform: uppercase;
+}
+.fx-eyebrow::before { content: ""; width: 1.5rem; height: 1px; background: var(--product-accent, var(--primary)); }
+.fx-empty { text-align: center; padding: 3rem 1.5rem; border: 1px dashed var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.fx-empty h2, .fx-empty h3 { font-size: 1.1rem; margin: 1rem 0 0.5rem; }
+.fx-empty p { color: var(--muted-foreground); max-width: 46ch; margin: 0 auto 1.25rem; }
+.fx-empty-glyph {
+  display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-lg);
+  background: var(--product-accent-soft, var(--accent-soft)); color: var(--product-accent, var(--primary));
+}
+.fx-skeleton {
+  background: linear-gradient(90deg, var(--surface-muted) 25%, color-mix(in srgb, var(--surface-muted) 60%, var(--border)) 37%, var(--surface-muted) 63%);
+  background-size: 400% 100%; animation: fx-skeleton 1.4s ease infinite; border-radius: var(--radius-sm); min-height: 1rem;
+}
+@keyframes fx-skeleton { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.fx-alert { padding: 0.8rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-muted); color: var(--foreground); }
+.fx-alert--error { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
+.fx-alert--success { background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 40%, transparent); color: var(--success); }
+.fx-alert p { margin: 0; }
+
+/* ---- Tables / metrics ---------------------------------------------------- */
+.fx-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-lg); }
+.fx-table-scroll:focus-visible { outline-offset: -2px; }
+.fx-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin: 0 0 1.5rem; padding: 0; }
+.fx-metric { padding: 1.1rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.fx-metric dt { font-size: var(--text-sm); color: var(--muted-foreground); font-weight: 550; }
+.fx-metric dd { font-size: 1.7rem; font-weight: 640; letter-spacing: -0.03em; margin: 0.35rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fx-metric p { font-size: var(--text-xs); color: var(--muted-foreground); margin: 0; }
+.fx-scorebar { height: 0.5rem; border-radius: 999px; background: var(--surface-muted); overflow: hidden; }
+.fx-scorebar > span { display: block; height: 100%; background: var(--product-accent, var(--primary)); border-radius: 999px; transition: width var(--duration-med, 240ms) var(--ease-out, ease); }
+
+/* ---- Dialog ---------------------------------------------------------------- */
+.fx-dialog-overlay { position: fixed; inset: 0; z-index: 80; background: var(--overlay-background); display: grid; place-items: center; padding: 1rem; }
+.fx-dialog { width: min(100%, 30rem); max-height: calc(100dvh - 2rem); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-lg); padding: 1.5rem; animation: fx-dialog-in var(--duration-med, 240ms) var(--ease-out, ease); }
+@keyframes fx-dialog-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.fx-dialog h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
+.fx-dialog p { color: var(--muted-foreground); margin: 0 0 1.25rem; }
+.fx-dialog-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end; }
+
+/* ---- Access / request-assistance (was inline-styled; Phase 3.4) ---------- */
+.fixna-access-required { padding: 1.75rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-muted); margin: 1.5rem 0; }
+.fixna-access-required h3 { font-size: 1.35rem; margin: 0.4rem 0 0.6rem; }
+.fixna-access-required p { color: var(--muted-foreground); max-width: 60ch; margin: 0 0 1.25rem; }
+.fixna-access-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+.fixna-tenant-selector { display: inline-flex; align-items: center; gap: 0.5rem; }
+.fixna-tenant-selector label { font-size: var(--text-sm); color: var(--muted-foreground); font-weight: 600; }
+.fixna-tenant-selector select { width: auto; min-height: 40px; padding: 0.4rem 0.6rem; }
+.fixna-request-form { display: grid; gap: 1.15rem; max-width: 42rem; }
+.fixna-request-form h2 { font-size: 1.6rem; margin: 0 0 0.4rem; }
+.fixna-request-form .field { display: grid; gap: 0.35rem; }
+.fixna-request-form .field > label { font-weight: 650; font-size: 0.9rem; }
+.fixna-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.fixna-consent { display: flex; align-items: flex-start; gap: 0.55rem; font-size: var(--text-sm); color: var(--muted-foreground); }
+.fixna-request-success { padding: 2.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-align: center; }
+.fixna-request-success h3 { color: var(--success); font-size: 1.4rem; margin: 0 0 0.8rem; }
+.fixna-request-success p { color: var(--muted-foreground); max-width: 50ch; margin: 0 auto 1.4rem; }
+.fixna-badge { display: inline-flex; align-items: center; gap: 0.35rem; border-radius: var(--radius-pill); padding: 0.2rem 0.65rem; font-size: var(--text-xs); font-weight: 650; white-space: nowrap; background: var(--surface-muted); color: var(--foreground-muted); }
+.fixna-badge.success { background: var(--success-soft); color: var(--success); }
+.fixna-badge.warning { background: var(--warning-soft); color: var(--warning); }
+.fixna-badge.muted { background: var(--surface-muted); color: var(--muted-foreground); }
+
+/* ---- Responsive (Phase 9) -------------------------------------------------- */
+@media (max-width: 1080px) {
+  .fx-shell { grid-template-columns: 76px minmax(0, 1fr); }
+  .fx-sidebar .fx-brand-wordmark, .fx-sidebar .fx-nav-label, .fx-sidebar .fx-user-text, .fx-sidebar .fx-nav-group-label { display: none; }
+  .fx-content { padding: 1.75rem 1.5rem 2.5rem; }
+}
+@media (max-width: 760px) {
+  .fx-shell, .fx-shell--collapsed { grid-template-columns: minmax(0, 1fr); }
+  .fx-sidebar { display: none; }
+  .fx-mobile-toggle { display: inline-grid; }
+  .fx-drawer {
+    display: flex; flex-direction: column; gap: 1rem; position: fixed; inset: 0 auto 0 0; z-index: 65;
+    width: min(18rem, 85vw); padding: 1.1rem 0.9rem; border-right: 1px solid var(--border);
+    background: var(--sidebar-background, var(--surface)); overflow-y: auto;
+    transform: translateX(-105%); transition: transform var(--duration-med, 240ms) var(--ease-out, ease);
+  }
+  .fx-drawer--open { transform: none; box-shadow: var(--shadow-lg); }
+  .fx-drawer .fx-brand-wordmark, .fx-drawer .fx-nav-label, .fx-drawer .fx-user-text, .fx-drawer .fx-nav-group-label { display: revert; }
+  .fx-header { padding: 0.6rem 1rem; }
+  .fx-header-sub { display: none; }
+  .fx-header-title { min-width: 0; }
+  .fx-header-actions { min-width: 0; }
+  /* Header actions (primary CTA + theme + sign-in/account) must fit 375px:
+     shrink the CTA to icon-only and drop its label rather than overflowing. */
+  .fx-header-actions .button { padding: 0.55rem 0.7rem; font-size: 0.85rem; white-space: nowrap; }
+  .fx-header-cta-label { display: none; }
+  .fx-content { padding: 1.5rem 1rem 2.5rem; }
+  .fx-account-name { display: none; }
+  .fixna-form-row { grid-template-columns: 1fr; }
+  .fx-page-head { margin-bottom: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-shell, .fx-nav-link, .fx-icon-btn, .fx-account-toggle, .fx-scorebar > span, .fx-drawer { transition: none !important; }
+  .fx-dialog, .fx-skeleton { animation: none !important; }
+}
+
+.fx-sidebar-foot { margin-top: auto; display: grid; gap: 0.3rem; border-top: 1px solid var(--border); padding-top: 0.9rem; }
