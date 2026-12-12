@@ -1,53 +1,74 @@
-import Link from "next/link";
+import { services, approachSteps } from "@/content/design";
 import { capabilities } from "@/content/capabilities";
 import { SectionHeading } from "@/components/section-heading";
-import { canonicalFor } from "@/lib/canonical";
+import { PageHero } from "@/components/page-hero";
+import { CtaBand } from "@/components/cta-band";
 import { ContactLink } from "@/components/contact-link";
+import { canonicalFor } from "@/lib/canonical";
 
 export const metadata = {
-  title: "What We Do",
-  description: "Fixna designs and builds practical products, modernizes platforms, and applies AI where it creates measurable business value.",
+  title: "Services — AI, cloud, automation & product engineering",
+  description:
+    "Fixna services: product & application engineering, AI & GenAI engineering, intelligent automation, cloud & platform engineering, and solution architecture & modernisation.",
   ...canonicalFor("/what-we-do"),
 };
-
-const capabilityIcons = ["01", "02", "03", "04", "05", "06"];
 
 export default function WhatWeDoPage() {
   return (
     <>
-      <section className="page-hero page-hero--compact">
-        <div className="container page-hero__inner">
-          <div>
-            <p className="page-kicker">What we do</p>
-            <h1>Technology built around real business needs.</h1>
-            <p>We combine product thinking, engineering leadership, cloud expertise, and AI delivery to help businesses move from problem to working software.</p>
-          </div>
-          <div className="hero-stat-card">
-            <span>Practical</span>
-            <strong>Product engineering</strong>
-            <small>Architecture before unnecessary complexity.</small>
-          </div>
+      <PageHero
+        kicker="Services"
+        title="Technology built around real business needs."
+        accent=""
+        lede="We combine product thinking, engineering leadership, cloud expertise, and AI delivery to help businesses move from problem to working software."
+        meta={["Product engineering", "AI & GenAI", "Intelligent automation", "Cloud-native"]}
+      >
+        <div className="hero-stat-card">
+          <span>Our starting point</span>
+          <strong>Product engineering</strong>
+          <small>Architecture before unnecessary complexity — every engagement starts here.</small>
         </div>
-      </section>
+      </PageHero>
 
-      <section className="page-section">
+      <section className="page-section" aria-labelledby="services-title">
         <div className="container">
           <SectionHeading
-            eyebrow="Capabilities"
-            title="The work is shaped by the business, not by technology trends."
-            description="Every engagement starts with the requirement, constraints, and outcome that matter."
+            eyebrow="Services"
+            title={<>Five services, each <em className="accent-word">shaped by the business</em>.</>}
+            description="Not technology trends. Every service names the business problem, what we can build, the relevant technologies, and the expected value."
+            titleId="services-title"
           />
-          <div className="capability-grid">
-            {capabilities.map((capability, index) => (
-              <article className="capability-card" key={capability.title}>
-                <span className="capability-index">{capabilityIcons[index]}</span>
-                <div>
-                  <h3>{capability.title}</h3>
-                  <p>{capability.description}</p>
+          <div style={{ display: "grid", gap: "1.5rem" }}>
+            {services.map((service, index) => (
+              <article className="service-block" key={service.id} id={service.id}>
+                <div className="service-block__head">
+                  <span className="capability-index">{String(index + 1).padStart(2, "0")}</span>
+                  <h3>{service.title}</h3>
+                  <p>{service.description}</p>
+                  <div className="service-block__tags" aria-label={`${service.title} technologies`}>
+                    {service.technologies.map((t) => (
+                      <span key={t} className="badge">{t}</span>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: "1rem" }}>
+                    <ContactLink className="button button-secondary" ariaLabel={`${service.title} — contact Fixna`}>
+                      {service.cta} <span aria-hidden="true">→</span>
+                    </ContactLink>
+                  </div>
                 </div>
-                <div className="capability-card__meta">
-                  <strong>Typical outcome</strong>
-                  <span>{capability.outcome}</span>
+                <div className="service-block__cols">
+                  <div className="service-block__meta">
+                    <strong>Business problem</strong>
+                    <p>{service.problem}</p>
+                  </div>
+                  <div className="service-block__meta">
+                    <strong>What Fixna can build</strong>
+                    <p>{service.build}</p>
+                  </div>
+                  <div className="service-block__value">
+                    <strong>Expected value</strong>
+                    <p>{service.value}</p>
+                  </div>
                 </div>
               </article>
             ))}
@@ -55,39 +76,58 @@ export default function WhatWeDoPage() {
         </div>
       </section>
 
-      <section className="page-section page-section--muted">
+      <section className="page-section page-section--muted" aria-labelledby="process-title">
         <div className="container two-column">
           <div>
             <p className="eyebrow">How we work</p>
-            <h2>Clear decisions. Measurable progress.</h2>
+            <h2 id="process-title">Clear decisions. <em className="accent-word">Measurable progress</em>.</h2>
+            <p className="col-lede">
+              Six stages you can review as we go. If a stage does not earn its keep for your problem, we skip it — and say why.
+            </p>
           </div>
           <ol className="process-list">
-            {[
-              ["01", "Understand", "Define the business problem, constraints, users, and measurable outcome."],
-              ["02", "Assess", "Identify the architectural, operational, and delivery risks that matter."],
-              ["03", "Design", "Select a practical technical approach without unnecessary complexity."],
-              ["04", "Build", "Deliver production-quality software in focused, testable stages."],
-              ["05", "Modernize", "Evolve existing systems without disrupting what already works."],
-              ["06", "Optimize", "Use evidence to improve reliability, performance, and business value."],
-            ].map(([number, title, description]) => (
-              <li key={number}>
-                <strong>{number}</strong>
-                <div><h3>{title}</h3><p>{description}</p></div>
+            {approachSteps.map((step) => (
+              <li key={step.number}>
+                <strong>{step.number}</strong>
+                <div><h3>{step.title}</h3><p>{step.description}</p></div>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section className="cta-band">
-        <div className="container cta-band__inner">
-          <div>
-            <p className="eyebrow">Need a practical technical partner?</p>
-            <h2>Bring us the problem. We’ll help shape the path forward.</h2>
+      <section className="page-section" aria-labelledby="capabilities-title">
+        <div className="container">
+          <SectionHeading
+            eyebrow="Capabilities"
+            title={<>Detailed capabilities behind each service.</>}
+            description="Every engagement starts with the requirement and constraints. Each capability names the problem it solves and the outcome it produces."
+            titleId="capabilities-title"
+          />
+          <div className="index-list">
+            {capabilities.map((capability, index) => (
+              <article className="index-row" key={capability.title}>
+                <span className="index-row__number">{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3>{capability.title}</h3>
+                  <p>{capability.description}</p>
+                </div>
+                <p className="index-row__outcome">
+                  <strong>Typical outcome</strong>
+                  {capability.outcome}
+                </p>
+              </article>
+            ))}
           </div>
-          <ContactLink className="button button-primary">Start a conversation</ContactLink>
         </div>
       </section>
+
+      <CtaBand
+        eyebrow="Discuss Your Project"
+        title="Have a technology challenge worth solving?"
+        description="Let's turn your next idea, complex workflow or engineering challenge into a practical technology solution."
+        titleId="what-we-do-cta-title"
+      />
     </>
   );
 }

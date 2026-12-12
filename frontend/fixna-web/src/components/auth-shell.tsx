@@ -2,11 +2,18 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { GoogleIcon } from "@/components/google-icon";
 import { FixnaBrandMark } from "@/components/brand-mark";
+import { products } from "@/content/products";
+import { StatusBadge, shortProductName } from "@/components/product-card";
 
 /**
- * Shared centered auth card for /login and /signup: brand mark, centered
- * heading + subtext, then page-specific content (Google button, divider,
- * email form). The site header/footer come from PageShell (layout.tsx).
+ * Shared split-screen auth layout for /login and /signup (V2).
+ *
+ * Left: Fixna brand panel with the product ecosystem and honest status.
+ * Right: page-specific content (Google button, divider, email form).
+ * Below 1024px the brand panel compresses to a slim header strip.
+ * The site header/footer come from PageShell (layout.tsx); all auth logic
+ * (Google OAuth, returnTo, validation) lives in the login/signup pages
+ * and is unchanged — this component is presentation only.
  */
 export function AuthShell({
   title,
@@ -22,16 +29,53 @@ export function AuthShell({
     // a nested <main> here is invalid HTML and (with overflow:clip) clipped
     // the card under the sticky header — use a div instead.
     <div className="auth-main container">
-      <div className="auth-card">
-        <Link href="/" className="auth-brand" aria-label="FIXNA TECH home">
-          <FixnaBrandMark width={36} height={36} />
-          <span className="brand-wordmark">FIXNA TECH</span>
-        </Link>
-        <h1 className="auth-heading">{title}</h1>
-        <p className="auth-sub">{subtitle}</p>
-        {children}
+      <div className="auth-layout auth-card">
+        <div className="auth-brand-panel">
+          <Link href="/" className="brand" aria-label="FIXNA TECH home">
+            <FixnaBrandMark width={34} height={34} />
+            <span className="brand-wordmark" aria-hidden="true">FIXNA TECH</span>
+          </Link>
+          <div>
+            <h2>
+              One account for the <span className="accent-word">Fixna ecosystem</span>.
+            </h2>
+            <p>
+              Products, consulting, and your Fixna workspace — behind a
+              single sign-in, with every capability labelled by its real
+              status before you commit.
+            </p>
+            <ul className="auth-brand-panel__list" aria-label="Fixna products and status">
+              {products.map((product) => (
+                <li key={product.id}>
+                  <span>{shortProductName(product.name)}</span>
+                  <StatusBadge status={product.status} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="auth-form-panel">
+          <h1 className="auth-heading">{title}</h1>
+          <p className="auth-sub">{subtitle}</p>
+          {children}
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Quiet contextual info line (contact-gate notice) — not a warning box. */
+export function AuthNotice({ children }: { children: ReactNode }) {
+  return (
+    <p className="auth-notice" role="status">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M12 11v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="12" cy="8" r="1" fill="currentColor" />
+      </svg>
+      <span>{children}</span>
+    </p>
   );
 }
 

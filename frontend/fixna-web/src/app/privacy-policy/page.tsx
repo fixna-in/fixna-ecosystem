@@ -8,11 +8,11 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="legal-page">
-      <section className="page-hero page-hero--compact">
+    <div className="legal-page">
+      <section className="page-hero page-hero--compact" aria-labelledby="privacy-title">
         <div className="container narrow">
           <p className="page-kicker">Privacy</p>
-          <h1>Privacy Policy</h1>
+          <h1 id="privacy-title">Privacy Policy</h1>
           <p>Fixna respects the privacy of visitors and business contacts.</p>
         </div>
       </section>
@@ -31,6 +31,6 @@ export default function PrivacyPolicyPage() {
           <p>You may contact Fixna to request access, correction, or deletion of information you have provided through the website.</p>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

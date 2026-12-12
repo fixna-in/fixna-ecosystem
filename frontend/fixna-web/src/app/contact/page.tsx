@@ -1,5 +1,7 @@
-import { productLinks } from "@/lib/product-links";
 import { canonicalFor } from "@/lib/canonical";
+import { PageHero } from "@/components/page-hero";
+import { products } from "@/content/products";
+import { shortProductName } from "@/components/product-card";
 import { ContactForm } from "./contact-form";
 
 export const metadata = {
@@ -11,22 +13,55 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
-          <p className="page-kicker">Contact</p>
-          <h1>Tell us what you are building.</h1>
-          <p>We will help you turn the idea, problem, or modernization requirement into a clear engineering path.</p>
+      <PageHero
+        kicker="Contact"
+        title="Tell us what you are"
+        accent="building."
+        lede="We will help you turn the idea, problem, or modernization requirement into a clear engineering path — what to build, what to modernize, and what to leave alone."
+        meta={["Signed-in enquiry form", "Reply by email", "No obligation"]}
+      >
+        <div className="hero-stat-card">
+          <span>Prefer email?</span>
+          <strong><a href="mailto:fixnainfo@gmail.com">fixnainfo@gmail.com</a></strong>
+          <small>The form keeps enquiries organised; email works just as well.</small>
         </div>
-      </section>
+      </PageHero>
 
-      <section className="page-section">
+      <section className="page-section" aria-labelledby="contact-form-title">
         <div className="container contact-grid">
           <div className="contact-card">
             <p className="eyebrow">Start a conversation</p>
-            <h2>We would like to understand your requirement.</h2>
-            <p>Share the context, constraints, and desired outcome. You can also use the same information to request architecture, product engineering, or consulting support.</p>
-            <p><strong>Email:</strong> <a href="mailto:fixnainfo@gmail.com">fixnainfo@gmail.com</a></p>
-            <p><strong>Product links:</strong> <a href={productLinks.localboost} target="_blank" rel="noreferrer">LocalBoost</a> · <a href={productLinks.consulting} target="_blank" rel="noreferrer">Consulting</a></p>
+            <h2 id="contact-form-title">We would like to understand your requirement.</h2>
+            <p>
+              Share the context, constraints, and desired outcome. The same
+              information works for a product enquiry, an architecture review,
+              or consulting support — we route it to the right desk.
+            </p>
+            <dl className="contact-facts">
+              <div>
+                <dt>Email</dt>
+                <dd><a href="mailto:fixnainfo@gmail.com">fixnainfo@gmail.com</a></dd>
+              </div>
+              <div>
+                <dt>Products</dt>
+                <dd>
+                  {products.map((product, index) => (
+                    <span key={product.id}>
+                      {product.url ? (
+                        <a href={product.url} target="_blank" rel="noreferrer">{shortProductName(product.name)}</a>
+                      ) : (
+                        shortProductName(product.name)
+                      )}
+                      {index < products.length - 1 ? " · " : ""}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+              <div>
+                <dt>What happens next</dt>
+                <dd>We reply by email with a clear engineering path — including when the honest answer is that you don’t need us for this.</dd>
+              </div>
+            </dl>
           </div>
 
           <div className="contact-card">

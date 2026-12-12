@@ -41,6 +41,20 @@ data/
 .tsbuildinfo
 *.log
 
+# fixna-web visual-verification artifacts (screenshots + one-off Playwright
+# scripts) — regenerate locally when needed, never commit.
+docs/_*/
+docs/_*.mjs
+frontend/fixna-web/*-verify.mjs
+frontend/fixna-web/*-check.mjs
+frontend/fixna-web/diag-*.mjs
+frontend/fixna-web/v2-shots.mjs
+frontend/fixna-web/audit.mjs
+frontend/fixna-web/focused.mjs
+frontend/fixna-web/functional.mjs
+frontend/fixna-web/screenshot.mjs
+frontend/fixna-web/verify.mjs
+
 
 # Secrets — never commit private keys, tokens, or service-account JSON.
 # (A stray private key file named `git` existed at repo root; it was deleted

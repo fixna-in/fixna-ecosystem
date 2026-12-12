@@ -108,8 +108,8 @@ export function VideoSection() {
               <dd>Core engineering stack</dd>
             </div>
             <div>
-              <dt>5 products</dt>
-              <dd>Live in the Fixna ecosystem</dd>
+              <dt>6 products</dt>
+              <dd>5 live, 1 in early access</dd>
             </div>
             <div>
               <dt>Architecture to AI</dt>

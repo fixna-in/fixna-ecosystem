@@ -14,6 +14,16 @@ export type Product = {
 
 export const products: Product[] = [
   {
+    id: "livespark",
+    name: "Fixna LiveSpark",
+    description: "Twitch streamer engagement — Channel Points redemptions become timed game challenges with real-time OBS overlays and chat referee voting.",
+    status: "LIVE",
+    statusNote: "Publicly available. Channel Points challenges via Twitch EventSub, real-time OBS overlays (SSE), and a mandatory streamer approval queue — no unmoderated viewer text on overlay.",
+    url: "https://livespark.fixna.io/",
+    category: "Creator tools",
+    capabilities: ["Channel Points challenges", "Real-time OBS overlays", "Chat referee voting", "Moderated approval queue", "Shareable result cards"],
+  },
+  {
     id: "localboost",
     name: "Fixna LocalBoost",
     description: "AI-assisted marketing orchestration for local businesses.",
