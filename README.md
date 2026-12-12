@@ -3,7 +3,6 @@
 Multiple products behind **one consolidated backend**. Each product is a **module** of `backend/platform-api` (modular monolith) with its own PostgreSQL schema inside one `platform_db`, plus its own independently deployed web app. See [`AGENTS.md`](AGENTS.md) and [`PLATFORM_API_ARCHITECTURE.md`](PLATFORM_API_ARCHITECTURE.md).
 
 
-
 ## Architecture
 
 ```text
